@@ -1,4 +1,4 @@
-//Dokončaj table handling saj se boš spomno jaz verjamem
+//Popravi table handling. Spremeni zakomentiran del funkcije.
 
 #include <iostream>
 #include <vector>
@@ -76,10 +76,11 @@ public:
 class database
 {
 public:
+    int id;
     string name;
     vector<table> tables;
 
-    database(string input)
+    database(string input, int idIn)
     {
         name = input;
     }
@@ -89,11 +90,13 @@ class subp
 {
 public:
     vector<database> databases;
-    database databaseInUse();
+    int dbInUseId;
     string dbInUseName = "";
 
 
 };
+
+vector<column> getColumns(string inputCommand);
 
 int main()
 {
@@ -106,8 +109,7 @@ int main()
     while (inputCommand != "exit")
     {
 
-        cout << endl
-             << lulek.dbInUseName << ":";
+        cout << endl << lulek.dbInUseName << ":";
 
         getline(cin, inputCommand);
 
@@ -123,7 +125,7 @@ int main()
             {
                 string dbName = newCommand.parameters[1];
 
-                database newDb(dbName);
+                database newDb(dbName, lulek.databases.size());
                 lulek.databases.push_back(newDb);
 
                 cout << "created " << newDb.name << endl;
@@ -138,7 +140,9 @@ int main()
 
                 else
                 {
+                    cout<<"Creating table..."<<endl;
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
+                    lulek.databases[lulek.dbInUseId-1].tables.push_back(newTable);
                     
                 }
             }
@@ -167,6 +171,7 @@ int main()
                     if (newCommand.parameters[0] == lulek.databases[i].name)
                     {
                         databaseFound = true;
+                        lulek.dbInUseId = i;
                     }
                 }
 
@@ -192,8 +197,11 @@ int main()
 
 vector<column> getColumns(string inputCommand){
 
+    cout<<"Prišlo je v funkcijo getColumn"<<endl;
+
     vector<column> columns;
     bool startOfParameters = false;
+    bool foundAllColumns = false;
     string tableColumn;
     int indexParameters = 0;
 
@@ -201,18 +209,28 @@ vector<column> getColumns(string inputCommand){
     string columnString;
 
     for(int i = 0; inputCommand[i] != ')'; i++){
+
+        
+
+        /*cout<<"Prišlo je v zanko za gledanje parametrov."<<endl;
         if(inputCommand[i] == '('){
             indexParameters = i+1;
             startOfParameters = true;
+            cout<<"Našo se je ( na indexu"<<i<<endl;
         }
 
         if(startOfParameters){
-            for(int a = indexParameters; inputCommand[a] != ','; a++){
+            for(int a = indexParameters; inputCommand[a] != ',' and inputCommand[a] != ')'; a++){
                 columnString+=inputCommand[a];
+                cout<<"columnString: "<<columnString<<endl;
+                i++;
             }
 
             columnsString.push_back(columnString);
+            cout<<"Column added: "<<columnString<<endl;
+            columnString = "";
         }
+            */
 
     }
     string type = "";
@@ -224,12 +242,18 @@ vector<column> getColumns(string inputCommand){
 
             while(columnsString[i][a] != ' '){
                 type+=columnsString[i][a];
+                a++;
             }
+
+            cout<<"type: "<<type<<endl;
             
             a++;
-            while(columnsString[i][a] != ','){
+            while(columnsString[i][a] != ',' and columnsString[i][a] != '\0'){
                 name+=columnsString[i][a];
+                a++;
             }
+
+            cout<<"name: "<<name<<endl;
 
             column newColumn(name, type);
             columns.push_back(newColumn);
