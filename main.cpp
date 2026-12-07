@@ -1,4 +1,4 @@
-// Naredi da lahko narediš table v databasih, glej line 119
+//Dokončaj table handling saj se boš spomno jaz verjamem
 
 #include <iostream>
 #include <vector>
@@ -55,6 +55,10 @@ public:
     string name;
     string type;
     vector<row> rows;
+    column(string nameIn, string typeIn){
+        name = nameIn;
+        type = typeIn;
+    }
 };
 
 class table
@@ -62,6 +66,11 @@ class table
 public:
     string name;
     vector<column> columns;
+
+    table(string nameIn, vector<column> columnsIn){
+        name = nameIn;
+        columns = columnsIn;
+    }
 };
 
 class database
@@ -80,7 +89,10 @@ class subp
 {
 public:
     vector<database> databases;
-    string dbInUse = "";
+    database databaseInUse();
+    string dbInUseName = "";
+
+
 };
 
 int main()
@@ -95,7 +107,7 @@ int main()
     {
 
         cout << endl
-             << lulek.dbInUse << ":";
+             << lulek.dbInUseName << ":";
 
         getline(cin, inputCommand);
 
@@ -119,13 +131,15 @@ int main()
 
             if (newCommand.parameters[0] == "table")
             {
-                if (lulek.dbInUse == "")
+                if (lulek.dbInUseName == "")
                 {
                     cout << "error: no database in use";
                 }
 
                 else
                 {
+                    table newTable(newCommand.parameters[1], getColumns(inputCommand));
+                    
                 }
             }
 
@@ -141,7 +155,7 @@ int main()
 
             if (newCommand.parameters[0] == ".")
             {
-                lulek.dbInUse = "";
+                lulek.dbInUseName = "";
             }
 
             else
@@ -159,7 +173,7 @@ int main()
                 if (databaseFound)
                 {
                     cout << "switched to " << newCommand.parameters[0] << endl;
-                    lulek.dbInUse = newCommand.parameters[0];
+                    lulek.dbInUseName = newCommand.parameters[0];
                 }
 
                 else
@@ -175,3 +189,56 @@ int main()
         }
     }
 }
+
+vector<column> getColumns(string inputCommand){
+
+    vector<column> columns;
+    bool startOfParameters = false;
+    string tableColumn;
+    int indexParameters = 0;
+
+    vector<string> columnsString;
+    string columnString;
+
+    for(int i = 0; inputCommand[i] != ')'; i++){
+        if(inputCommand[i] == '('){
+            indexParameters = i+1;
+            startOfParameters = true;
+        }
+
+        if(startOfParameters){
+            for(int a = indexParameters; inputCommand[a] != ','; a++){
+                columnString+=inputCommand[a];
+            }
+
+            columnsString.push_back(columnString);
+        }
+
+    }
+    string type = "";
+    string name = "";
+
+    for(int i = 0; i<columnsString.size(); i++){
+
+        for(int a = 0; a<columnsString[i].length(); a++){
+
+            while(columnsString[i][a] != ' '){
+                type+=columnsString[i][a];
+            }
+            
+            a++;
+            while(columnsString[i][a] != ','){
+                name+=columnsString[i][a];
+            }
+
+            column newColumn(name, type);
+            columns.push_back(newColumn);
+        }
+    }
+
+    return columns;
+
+    
+}
+
+
