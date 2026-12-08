@@ -1,4 +1,4 @@
-//Popravi table handling. Spremeni zakomentiran del funkcije.
+//naredi insert (good luck)
 
 #include <iostream>
 #include <vector>
@@ -14,8 +14,8 @@ public:
 
     command(string input)
     {
-        size_t index = 0;
-        size_t n = input.length();
+        int index = 0;
+        int n = input.length();
 
         while (index < n and input[index] == ' ')
             index++;
@@ -97,6 +97,7 @@ public:
 };
 
 vector<column> getColumns(string inputCommand);
+void javiError(string type);
 
 int main()
 {
@@ -131,25 +132,29 @@ int main()
                 cout << "created " << newDb.name << endl;
             }
 
-            if (newCommand.parameters[0] == "table")
+            else if (newCommand.parameters[0] == "table")
             {
                 if (lulek.dbInUseName == "")
                 {
-                    cout << "error: no database in use";
+                    javiError("no db in use");
                 }
+
 
                 else
                 {
                     cout<<"Creating table..."<<endl;
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
-                    lulek.databases[lulek.dbInUseId-1].tables.push_back(newTable);
+                    lulek.databases[lulek.dbInUseId].tables.push_back(newTable);
+
+                    cout<<"created table: "<<newTable.name;
+
                     
                 }
             }
 
             else
             {
-                cout << "syntax error" << endl;
+                javiError("syntax");
             }
         }
 
@@ -188,51 +193,61 @@ int main()
             }
         }
 
+        else if(inputCommand == "exit"){
+            cout<<"Goodbye pookie";
+        }
+
         else
         {
-            cout << "syntax error" << endl;
+            javiError("sytnax");
         }
     }
 }
 
+void javiError(string type){
+    cout<<"error: "<<type<<endl;
+}
+
 vector<column> getColumns(string inputCommand){
 
-    cout<<"Prišlo je v funkcijo getColumn"<<endl;
 
     vector<column> columns;
-    bool startOfParameters = false;
-    bool foundAllColumns = false;
     string tableColumn;
-    int indexParameters = 0;
 
     vector<string> columnsString;
     string columnString;
 
-    for(int i = 0; inputCommand[i] != ')'; i++){
+    
+    int i = 0;    
+
+    cout<<"Prišlo je v zanko za gledanje parametrov."<<endl;
+    while(inputCommand[i] != '('){
+        i++;
+    }
+    i++;
+
+    while(inputCommand[i] != '\0'){
+        if(inputCommand[i] == ',' or inputCommand[i] == ')'){
+            columnsString.push_back(columnString);
+
+            columnString = "";
+            if(inputCommand[i] == ',')i+=2;
+            else{i++;}
+            
+        }
 
         
 
-        /*cout<<"Prišlo je v zanko za gledanje parametrov."<<endl;
-        if(inputCommand[i] == '('){
-            indexParameters = i+1;
-            startOfParameters = true;
-            cout<<"Našo se je ( na indexu"<<i<<endl;
+        else{
+            columnString+=inputCommand[i];
+            i++;
+            
         }
-
-        if(startOfParameters){
-            for(int a = indexParameters; inputCommand[a] != ',' and inputCommand[a] != ')'; a++){
-                columnString+=inputCommand[a];
-                cout<<"columnString: "<<columnString<<endl;
-                i++;
-            }
-
-            columnsString.push_back(columnString);
-            cout<<"Column added: "<<columnString<<endl;
-            columnString = "";
-        }
-            */
-
+        
+        
     }
+
+    
     string type = "";
     string name = "";
 
@@ -245,18 +260,17 @@ vector<column> getColumns(string inputCommand){
                 a++;
             }
 
-            cout<<"type: "<<type<<endl;
-            
             a++;
             while(columnsString[i][a] != ',' and columnsString[i][a] != '\0'){
                 name+=columnsString[i][a];
                 a++;
             }
 
-            cout<<"name: "<<name<<endl;
 
             column newColumn(name, type);
             columns.push_back(newColumn);
+            name = "";
+            type = "";
         }
     }
 
