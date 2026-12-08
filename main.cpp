@@ -1,7 +1,8 @@
-//naredi insert (good luck)
+//Naredi command print
 
 #include <iostream>
 #include <vector>
+#include <string>
 using namespace std;
 
 
@@ -207,6 +208,20 @@ int main()
                 }
             }
         }
+        else if(newCommand.theCommand == "print"){
+            if(newCommand.parameters[0] == "db"){
+                int sizeOfTables = dbInUse.tables.size();
+                int longestRowSize;
+
+                cout<<"---"<<dbInUse.name<<"---"<<endl<<endl<<endl;
+                
+                for(int i = 0; i<sizeOfTables; i++){
+                    cout<<"-"<<dbInUse.tables[i].name<<"-"<<endl;
+
+
+                }
+            }
+        }
 
         else if(inputCommand == "exit"){
             cout<<"Goodbye pookie";
@@ -231,7 +246,8 @@ int main()
 
                 for(int i = 0; i<tableInUse.columns.size(); i++){
                     tableInUse.columns[i].rows.push_back(rowsForInsertion[i]);
-                    cout<<"inserted "<<rowsForInsertion[i].contentStr<<" into "<<tableInUse.name<<endl;
+                    if(tableInUse.columns[i].type == "string")cout<<"inserted "<<rowsForInsertion[i].contentStr<<" into "<<tableInUse.name<<endl;
+                    else if(tableInUse.columns[i].type == "int")cout<<"inserted "<<rowsForInsertion[i].contentInt<<" into "<<tableInUse.name<<endl;
 
                 }
             }
@@ -294,11 +310,25 @@ vector<row> getRows(string inputCommand){
         
     }
 
-    for(int i = 0; i<rowsStr.size(); i++){
-        row newRow;
-        newRow.contentStr = rowsStr[i];
+        for(int i = 0; i<rowsStr.size(); i++){
+        for(int a = 0; a<rowsStr[i].length(); a++){
+            if(rowsStr[i][a] > '0' and rowsStr[i][a] < '9'){
+                isInt = true;
+            }
+        }
 
-        rows.push_back(newRow);
+        if(isInt){
+            row newRow;
+            newRow.contentInt = stoi(rowsStr[i]);
+            rows.push_back(newRow);
+            isInt = false;
+        }
+
+        else{
+            row newRow;
+            newRow.contentStr = rowsStr[i];
+            rows.push_back(newRow);
+        }
     }
 
     return rows;
