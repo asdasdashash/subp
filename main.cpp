@@ -112,6 +112,7 @@ int main()
     subp lulek;
     lulek.dbInUseId = 0;
     database none("none", 0);
+
     lulek.databases.push_back(none);
 
     
@@ -211,12 +212,30 @@ int main()
         else if(newCommand.theCommand == "print"){
             if(newCommand.parameters[0] == "db"){
                 int sizeOfTables = dbInUse.tables.size();
-                int longestRowSize;
+                int longestRowSize = 0;
+                
 
                 cout<<"---"<<dbInUse.name<<"---"<<endl<<endl<<endl;
+
                 
                 for(int i = 0; i<sizeOfTables; i++){
+                    table &tableInUse = dbInUse.tables[i];
                     cout<<"-"<<dbInUse.tables[i].name<<"-"<<endl;
+                    
+
+                    for(int a = 0; a<tableInUse.columns.size(); a++){
+                        column &columnInUse = tableInUse.columns[a];
+                        longestRowSize = columnInUse.name.length();
+
+                        for(int b = 0; b<columnInUse.rows.size(); b++){
+                            if(columnInUse.rows[b].contentStr.length() > longestRowSize){
+                                longestRowSize = columnInUse.rows[b].contentStr.length();
+                            }
+                        }
+
+                        
+   
+                    }
 
 
                 }
@@ -320,6 +339,7 @@ vector<row> getRows(string inputCommand){
         if(isInt){
             row newRow;
             newRow.contentInt = stoi(rowsStr[i]);
+            newRow.contentStr = rowsStr[i];
             rows.push_back(newRow);
             isInt = false;
         }
