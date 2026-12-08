@@ -4,7 +4,6 @@
 #include <vector>
 using namespace std;
 
-// naredi razred baza
 
 class command
 {
@@ -46,7 +45,9 @@ public:
 class row
 {
 public:
-    string content;
+    string contentStr;
+    int contentInt;
+
 };
 
 class column
@@ -55,10 +56,13 @@ public:
     string name;
     string type;
     vector<row> rows;
+    
     column(string nameIn, string typeIn){
         name = nameIn;
         type = typeIn;
     }
+
+
 };
 
 class table
@@ -66,6 +70,7 @@ class table
 public:
     string name;
     vector<column> columns;
+    int tableInUse;
 
     table(string nameIn, vector<column> columnsIn){
         name = nameIn;
@@ -83,6 +88,7 @@ public:
     database(string input, int idIn)
     {
         name = input;
+        id = idIn;
     }
 };
 
@@ -97,18 +103,26 @@ public:
 };
 
 vector<column> getColumns(string inputCommand);
+vector<row> getRows(string inputCommand);
 void javiError(string type);
 
 int main()
 {
-
     subp lulek;
+    lulek.dbInUseId = 0;
+    database none("none", 0);
+    lulek.databases.push_back(none);
+
+    
 
     string inputCommand = "";
     string parameter;
 
+    
+
     while (inputCommand != "exit")
     {
+        database &dbInUse  = lulek.databases[lulek.dbInUseId];
 
         cout << endl << lulek.dbInUseName << ":";
 
@@ -142,11 +156,10 @@ int main()
 
                 else
                 {
-                    cout<<"Creating table..."<<endl;
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
-                    lulek.databases[lulek.dbInUseId].tables.push_back(newTable);
+                    dbInUse.tables.push_back(newTable);
 
-                    cout<<"created table: "<<newTable.name;
+                    cout<<"created table: "<<newTable.name<<endl;
 
                     
                 }
@@ -157,6 +170,8 @@ int main()
                 javiError("syntax");
             }
         }
+
+        
 
         // switch command
         else if (newCommand.theCommand == "sw")
@@ -197,6 +212,31 @@ int main()
             cout<<"Goodbye pookie";
         }
 
+        else if(newCommand.theCommand == "insert" and newCommand.parameters[0] == "into"){
+
+            bool tableFound = false;
+            int tableIndex;
+            for(int i = 0; i<dbInUse.tables.size(); i++){
+                if(dbInUse.tables[i].name == newCommand.parameters[1]){
+                    tableFound = true;
+                    tableIndex = i;
+                }
+            }
+
+
+            table &tableInUse = dbInUse.tables[tableIndex]; 
+            vector<row> rowsForInsertion = getRows(inputCommand);
+
+            if(tableFound){
+
+                for(int i = 0; i<tableInUse.columns.size(); i++){
+                    tableInUse.columns[i].rows.push_back(rowsForInsertion[i]);
+                    cout<<"inserted "<<rowsForInsertion[i].contentStr<<" into "<<tableInUse.name<<endl;
+
+                }
+            }
+        }
+
         else
         {
             javiError("sytnax");
@@ -204,8 +244,66 @@ int main()
     }
 }
 
+
+//error notification
 void javiError(string type){
     cout<<"error: "<<type<<endl;
+}
+
+
+
+//Funkcija za pridobivanje columnov za kreiranje tabel
+
+vector<row> getRows(string inputCommand){
+
+
+    vector<row> rows;
+
+    string rowContentStr;
+    bool isInt = false;
+
+    vector<string> rowsStr;
+
+    
+    int i = 0;    
+
+    while(inputCommand[i] != '('){
+        i++;
+    }
+    i++;
+
+    while(inputCommand[i] != '\0'){
+        
+        if(inputCommand[i] == ',' or inputCommand[i] == ')'){
+            rowsStr.push_back(rowContentStr);
+
+            rowContentStr = "";
+            if(inputCommand[i] == ',')i+=2;
+            else{i++;}
+            
+        }
+
+        
+
+        else{
+            rowContentStr+=inputCommand[i];
+            i++;
+            
+        }
+        
+        
+    }
+
+    for(int i = 0; i<rowsStr.size(); i++){
+        row newRow;
+        newRow.contentStr = rowsStr[i];
+
+        rows.push_back(newRow);
+    }
+
+    return rows;
+
+    
 }
 
 vector<column> getColumns(string inputCommand){
@@ -220,7 +318,6 @@ vector<column> getColumns(string inputCommand){
     
     int i = 0;    
 
-    cout<<"Prišlo je v zanko za gledanje parametrov."<<endl;
     while(inputCommand[i] != '('){
         i++;
     }
