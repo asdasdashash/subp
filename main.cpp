@@ -114,6 +114,7 @@ int main()
 
     string inputCommand = "";
     string parameter;
+    int totalVrsticeLength = 0;
 
     while (inputCommand != "exit")
     {
@@ -204,63 +205,97 @@ int main()
             if (newCommand.parameters[0] == "db")
             {
                 int sizeOfTables = dbInUse.tables.size();
-                vector<int> longestRowSize;
-                vector<int> numberOfDashes;
-                vector<int> spacesForMiddle;
-                int totalLengthRow = 0;
+                
 
                 vector<bool> lihost;
 
                 cout << "---" << dbInUse.name << "---" << endl
                      << endl
                      << endl;
-                
-                //Za vsak table ki je v bazi
+
+                // Za vsak table ki je v bazi
                 for (int i = 0; i < sizeOfTables; i++)
                 {
                     table &tableInUse = dbInUse.tables[i];
                     cout << "-" << dbInUse.tables[i].name << "-" << endl;
 
+                    vector<int> longestRowSize;
+                    vector<int> numberOfDashes;
+                    vector<int> spacesForMiddle;
+                    int totalRowLength = 0;
+                    
 
-                    //Za vsak column ki je v tabeli 
+                    // Za vsak column ki je v tabeli
                     for (int a = 0; a < tableInUse.columns.size(); a++)
                     {
+                        cout << "Prišlo je v for 1" << endl;
                         column &columnInUse = tableInUse.columns[a];
+
                         longestRowSize.push_back(columnInUse.name.length());
+                        numberOfDashes.push_back(longestRowSize[a]+4);
+
 
                         // Za računanje klko spacov rabimo da damo na sredino
                         for (int b = 0; b < columnInUse.rows.size(); b++)
                         {
+
+                            cout << "Prišlo je v for 2" << endl;
+                            
+
                             if (columnInUse.rows[b].contentStr.length() > longestRowSize[b])
                             {
+
+                                cout << "Prišlo je v for 2 if 1" << endl;
+
                                 longestRowSize[b] = (columnInUse.rows[b].contentStr.length());
 
-                                numberOfDashes.push_back((longestRowSize[b] + 4));
-
-                                if (columnInUse.name.length() % 2 != 0)
-                                {
-                                    bool imeJeLiho = true;
-                                    lihost.push_back(imeJeLiho);
-                                }
-                                spacesForMiddle[b] = (round((numberOfDashes[b] - columnInUse.name.length()) / 2));
+                                totalRowLength += longestRowSize[b]+4;
+                                numberOfDashes[b] = (longestRowSize[b]+4);
                             }
-                        }
-                        // Izpisovanje imen stolpcev
 
-                        /////////////////////////////
+                            else{
+                                totalRowLength += longestRowSize[b]+4;
+                            }
+
+                            if (columnInUse.name.length() % 2 != 0)
+                            {
+                                bool imeJeLiho = true;
+                                lihost.push_back(imeJeLiho);
+                            }
+                            else
+                            {
+                                bool imeJeLiho = false;
+                                lihost.push_back(imeJeLiho);
+                            }
+
+                            cout << "ven iz lihost ifa" << endl;
+
+                            spacesForMiddle.push_back((round((numberOfDashes[b] - columnInUse.name.length()) / 2)));
+                            cout << "bla bla bla" << endl;
+                        }
+
                     }
 
-                    //Izpisovanje samo imen rowow
+                    // Izpisovanje zgornjega okvirja
+                    for (int a = 0; a < totalRowLength; a++)
+                    {
+                        cout << "-";
+                    }
+
+                    cout << endl
+                         << "|";
+
+                    // Izpisovanje imen columnov
                     for (int a = 0; a < tableInUse.columns.size(); a++)
                     {
                         if (lihost[a] == true)
                         {
-                            for (int c = 0; c < spacesForMiddle[a]-1; i++)
+                            for (int c = 0; c < spacesForMiddle[a] - 1; c++)
                             {
                                 cout << " ";
                             }
                             cout << tableInUse.columns[a].name;
-                            for (int c = 0; c < spacesForMiddle[a]; i++)
+                            for (int c = 0; c < spacesForMiddle[a]; c++)
                             {
                                 cout << " ";
                             }
@@ -280,6 +315,46 @@ int main()
                         }
 
                         cout << "|";
+                    }
+                    cout<<endl;
+                    for (int a = 0; a < totalRowLength; a++)
+                    {
+                        cout << "-";
+                    }
+                    cout << endl;
+                    int indexRowa = 0;
+                    //Izpisovanje vseh rowow
+                    for (int a = 0; a < (tableInUse.columns[1].rows.size() * 2); a++)
+                    {
+
+                        if (a % 2 == 0)
+                        {
+                            
+                            for (int b = 0; b < tableInUse.columns.size(); b++)
+                            {
+                                row &currentRow = tableInUse.columns[b].rows[a];
+
+                                cout<<"|";
+                                cout << currentRow.contentStr;
+
+                                for (int c = 0; c < numberOfDashes[indexRowa] - currentRow.contentStr.length(); c++)
+                                {
+                                    cout << " ";
+                                }
+                                
+                            }
+                        }
+
+                        else
+                        {
+                            for (int b = 0; b < numberOfDashes[indexRowa]; b++)
+                            {
+                                
+                                cout << " ";
+                            }
+                        }
+
+                        if(a % 2 == 0)indexRowa++;
                     }
                 }
             }
