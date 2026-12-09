@@ -1,0 +1,23 @@
+
+---DbName---
+
+
+ImeTabele 
+--------------------------------------
+|    dreka     |b          |c        |
+---------------+-----------+---------|
+|lulekbulek    |abeceda    |pedri    |
+|              |           |         |
+|dreka         |b          |c        |
+|              |           |         |
+|lulekbulek    |abeceda    | pedri   |
+|              |           |         |
+--------------------------------------
+
+((sizeOdNajvečjega + 2) - sizeImenavrstice) / 2 = space count da je na sredini 
+
+7-5 = 2 / 2 = 1
+
+12-4 = 8/2 = 4
+12-5 = 7/2 = 3,5
+ 

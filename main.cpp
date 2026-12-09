@@ -1,10 +1,10 @@
-//Naredi command print
+// Dokončaj command print
 
 #include <iostream>
 #include <vector>
 #include <string>
+#include <bits/stdc++.h> // Za round()
 using namespace std;
-
 
 class command
 {
@@ -48,7 +48,6 @@ class row
 public:
     string contentStr;
     int contentInt;
-
 };
 
 class column
@@ -57,13 +56,12 @@ public:
     string name;
     string type;
     vector<row> rows;
-    
-    column(string nameIn, string typeIn){
+
+    column(string nameIn, string typeIn)
+    {
         name = nameIn;
         type = typeIn;
     }
-
-
 };
 
 class table
@@ -73,7 +71,8 @@ public:
     vector<column> columns;
     int tableInUse;
 
-    table(string nameIn, vector<column> columnsIn){
+    table(string nameIn, vector<column> columnsIn)
+    {
         name = nameIn;
         columns = columnsIn;
     }
@@ -99,8 +98,6 @@ public:
     vector<database> databases;
     int dbInUseId;
     string dbInUseName = "";
-
-
 };
 
 vector<column> getColumns(string inputCommand);
@@ -115,18 +112,15 @@ int main()
 
     lulek.databases.push_back(none);
 
-    
-
     string inputCommand = "";
     string parameter;
 
-    
-
     while (inputCommand != "exit")
     {
-        database &dbInUse  = lulek.databases[lulek.dbInUseId];
+        database &dbInUse = lulek.databases[lulek.dbInUseId];
 
-        cout << endl << lulek.dbInUseName << ":";
+        cout << endl
+             << lulek.dbInUseName << ":";
 
         getline(cin, inputCommand);
 
@@ -155,15 +149,12 @@ int main()
                     javiError("no db in use");
                 }
 
-
                 else
                 {
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
                     dbInUse.tables.push_back(newTable);
 
-                    cout<<"created table: "<<newTable.name<<endl;
-
-                    
+                    cout << "created table: " << newTable.name << endl;
                 }
             }
 
@@ -172,8 +163,6 @@ int main()
                 javiError("syntax");
             }
         }
-
-        
 
         // switch command
         else if (newCommand.theCommand == "sw")
@@ -188,6 +177,7 @@ int main()
             {
                 bool databaseFound = false;
 
+                // Iskanje baze
                 for (int i = 0; i < lulek.databases.size(); i++)
                 {
                     if (newCommand.parameters[0] == lulek.databases[i].name)
@@ -209,65 +199,116 @@ int main()
                 }
             }
         }
-        else if(newCommand.theCommand == "print"){
-            if(newCommand.parameters[0] == "db"){
+        else if (newCommand.theCommand == "print")
+        {
+            if (newCommand.parameters[0] == "db")
+            {
                 int sizeOfTables = dbInUse.tables.size();
-                int longestRowSize = 0;
-                
+                vector<int> longestRowSize;
+                vector<int> numberOfDashes;
+                vector<int> spacesForMiddle;
+                int totalLengthRow = 0;
 
-                cout<<"---"<<dbInUse.name<<"---"<<endl<<endl<<endl;
+                bool imeJeLiho = false;
 
-                
-                for(int i = 0; i<sizeOfTables; i++){
+                cout << "---" << dbInUse.name << "---" << endl
+                     << endl
+                     << endl;
+
+                for (int i = 0; i < sizeOfTables; i++)
+                {
                     table &tableInUse = dbInUse.tables[i];
-                    cout<<"-"<<dbInUse.tables[i].name<<"-"<<endl;
-                    
+                    cout << "-" << dbInUse.tables[i].name << "-" << endl;
 
-                    for(int a = 0; a<tableInUse.columns.size(); a++){
+                    for (int a = 0; a < tableInUse.columns.size(); a++)
+                    {
                         column &columnInUse = tableInUse.columns[a];
                         longestRowSize = columnInUse.name.length();
 
-                        for(int b = 0; b<columnInUse.rows.size(); b++){
-                            if(columnInUse.rows[b].contentStr.length() > longestRowSize){
-                                longestRowSize = columnInUse.rows[b].contentStr.length();
+                        // Za računanje klko spacov rabimo da damo na sredino
+                        for (int b = 0; b < columnInUse.rows.size(); b++)
+                        {
+                            if (columnInUse.rows[b].contentStr.length() > longestRowSize)
+                            {
+                                longestRowSize.push_back(columnInUse.rows[b].contentStr.length());
+                                numberOfDashes.push_back(longestRowSize + 4);
+                                if (columnInUse.name.length() % 2 != 0)
+                                {
+                                    imeJeLiho = true;
+                                }
+                                spacesForMiddle.push_back(round((numberOfDashes[b] - columnInUse.name.length()) / 2));
+                            }
+
+
+                        }
+                        // Izpisovanje imen stolpcev
+                        
+
+                        ///////////////////////////// 
+                        if (imeJeLiho)
+                        {
+                            for (int c = 0; c < spacesForMiddle - 1; i++)
+                            {
+                                cout << " ";
+                            }
+                            cout << columnInUse.name;
+                            for (int c = 0; c < spacesForMiddle; i++)
+                            {
+                                cout << " ";
                             }
                         }
 
-                        
-   
+                        else
+                        {
+                            for (int c = 0; c < spacesForMiddle; i++)
+                            {
+                                cout << " ";
+                            }
+                            cout << columnInUse.name;
+                            for (int c = 0; c < spacesForMiddle; i++)
+                            {
+                                cout << " ";
+                            }
+                        }
+
+                        cout << "|";
                     }
-
-
                 }
             }
         }
 
-        else if(inputCommand == "exit"){
-            cout<<"Goodbye pookie";
+        else if (inputCommand == "exit")
+        {
+            cout << "Goodbye pookie";
         }
 
-        else if(newCommand.theCommand == "insert" and newCommand.parameters[0] == "into"){
+        else if (newCommand.theCommand == "insert" and newCommand.parameters[0] == "into")
+        {
 
             bool tableFound = false;
             int tableIndex;
-            for(int i = 0; i<dbInUse.tables.size(); i++){
-                if(dbInUse.tables[i].name == newCommand.parameters[1]){
+            for (int i = 0; i < dbInUse.tables.size(); i++)
+            {
+                if (dbInUse.tables[i].name == newCommand.parameters[1])
+                {
                     tableFound = true;
                     tableIndex = i;
                 }
             }
 
-
-            table &tableInUse = dbInUse.tables[tableIndex]; 
+            table &tableInUse = dbInUse.tables[tableIndex];
             vector<row> rowsForInsertion = getRows(inputCommand);
 
-            if(tableFound){
+            if (tableFound)
+            {
 
-                for(int i = 0; i<tableInUse.columns.size(); i++){
+                for (int i = 0; i < tableInUse.columns.size(); i++)
+                {
                     tableInUse.columns[i].rows.push_back(rowsForInsertion[i]);
-                    if(tableInUse.columns[i].type == "string")cout<<"inserted "<<rowsForInsertion[i].contentStr<<" into "<<tableInUse.name<<endl;
-                    else if(tableInUse.columns[i].type == "int")cout<<"inserted "<<rowsForInsertion[i].contentInt<<" into "<<tableInUse.name<<endl;
-
+                    if (tableInUse.columns[i].type == "string")
+                        cout << "inserted " << rowsForInsertion[i].contentStr << " into " << tableInUse.name << endl;
+                    else if (tableInUse.columns[i].type == "int")
+                        cout << "inserted " << rowsForInsertion[i].contentInt << " into " << tableInUse.name << endl;
                 }
             }
         }
@@ -279,18 +320,16 @@ int main()
     }
 }
 
-
-//error notification
-void javiError(string type){
-    cout<<"error: "<<type<<endl;
+// error notification
+void javiError(string type)
+{
+    cout << "error: " << type << endl;
 }
 
+// Funkcija za pridobivanje columnov za kreiranje tabel
 
-
-//Funkcija za pridobivanje columnov za kreiranje tabel
-
-vector<row> getRows(string inputCommand){
-
+vector<row> getRows(string inputCommand)
+{
 
     vector<row> rows;
 
@@ -299,44 +338,49 @@ vector<row> getRows(string inputCommand){
 
     vector<string> rowsStr;
 
-    
-    int i = 0;    
+    int i = 0;
 
-    while(inputCommand[i] != '('){
+    while (inputCommand[i] != '(')
+    {
         i++;
     }
     i++;
 
-    while(inputCommand[i] != '\0'){
-        
-        if(inputCommand[i] == ',' or inputCommand[i] == ')'){
+    while (inputCommand[i] != '\0')
+    {
+
+        if (inputCommand[i] == ',' or inputCommand[i] == ')')
+        {
             rowsStr.push_back(rowContentStr);
 
             rowContentStr = "";
-            if(inputCommand[i] == ',')i+=2;
-            else{i++;}
-            
+            if (inputCommand[i] == ',')
+                i += 2;
+            else
+            {
+                i++;
+            }
         }
 
-        
-
-        else{
-            rowContentStr+=inputCommand[i];
+        else
+        {
+            rowContentStr += inputCommand[i];
             i++;
-            
         }
-        
-        
     }
 
-        for(int i = 0; i<rowsStr.size(); i++){
-        for(int a = 0; a<rowsStr[i].length(); a++){
-            if(rowsStr[i][a] > '0' and rowsStr[i][a] < '9'){
+    for (int i = 0; i < rowsStr.size(); i++)
+    {
+        for (int a = 0; a < rowsStr[i].length(); a++)
+        {
+            if (rowsStr[i][a] > '0' and rowsStr[i][a] < '9')
+            {
                 isInt = true;
             }
         }
 
-        if(isInt){
+        if (isInt)
+        {
             row newRow;
             newRow.contentInt = stoi(rowsStr[i]);
             newRow.contentStr = rowsStr[i];
@@ -344,7 +388,8 @@ vector<row> getRows(string inputCommand){
             isInt = false;
         }
 
-        else{
+        else
+        {
             row newRow;
             newRow.contentStr = rowsStr[i];
             rows.push_back(newRow);
@@ -352,12 +397,10 @@ vector<row> getRows(string inputCommand){
     }
 
     return rows;
-
-    
 }
 
-vector<column> getColumns(string inputCommand){
-
+vector<column> getColumns(string inputCommand)
+{
 
     vector<column> columns;
     string tableColumn;
@@ -365,54 +408,57 @@ vector<column> getColumns(string inputCommand){
     vector<string> columnsString;
     string columnString;
 
-    
-    int i = 0;    
+    int i = 0;
 
-    while(inputCommand[i] != '('){
+    while (inputCommand[i] != '(')
+    {
         i++;
     }
     i++;
 
-    while(inputCommand[i] != '\0'){
-        if(inputCommand[i] == ',' or inputCommand[i] == ')'){
+    while (inputCommand[i] != '\0')
+    {
+        if (inputCommand[i] == ',' or inputCommand[i] == ')')
+        {
             columnsString.push_back(columnString);
 
             columnString = "";
-            if(inputCommand[i] == ',')i+=2;
-            else{i++;}
-            
+            if (inputCommand[i] == ',')
+                i += 2;
+            else
+            {
+                i++;
+            }
         }
 
-        
-
-        else{
-            columnString+=inputCommand[i];
+        else
+        {
+            columnString += inputCommand[i];
             i++;
-            
         }
-        
-        
     }
 
-    
     string type = "";
     string name = "";
 
-    for(int i = 0; i<columnsString.size(); i++){
+    for (int i = 0; i < columnsString.size(); i++)
+    {
 
-        for(int a = 0; a<columnsString[i].length(); a++){
+        for (int a = 0; a < columnsString[i].length(); a++)
+        {
 
-            while(columnsString[i][a] != ' '){
-                type+=columnsString[i][a];
+            while (columnsString[i][a] != ' ')
+            {
+                type += columnsString[i][a];
                 a++;
             }
 
             a++;
-            while(columnsString[i][a] != ',' and columnsString[i][a] != '\0'){
-                name+=columnsString[i][a];
+            while (columnsString[i][a] != ',' and columnsString[i][a] != '\0')
+            {
+                name += columnsString[i][a];
                 a++;
             }
-
 
             column newColumn(name, type);
             columns.push_back(newColumn);
@@ -422,8 +468,4 @@ vector<column> getColumns(string inputCommand){
     }
 
     return columns;
-
-    
 }
-
-
