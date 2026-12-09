@@ -209,50 +209,58 @@ int main()
                 vector<int> spacesForMiddle;
                 int totalLengthRow = 0;
 
-                bool imeJeLiho = false;
+                vector<bool> lihost;
 
                 cout << "---" << dbInUse.name << "---" << endl
                      << endl
                      << endl;
-
+                
+                //Za vsak table ki je v bazi
                 for (int i = 0; i < sizeOfTables; i++)
                 {
                     table &tableInUse = dbInUse.tables[i];
                     cout << "-" << dbInUse.tables[i].name << "-" << endl;
 
+
+                    //Za vsak column ki je v tabeli 
                     for (int a = 0; a < tableInUse.columns.size(); a++)
                     {
                         column &columnInUse = tableInUse.columns[a];
-                        longestRowSize = columnInUse.name.length();
+                        longestRowSize.push_back(columnInUse.name.length());
 
                         // Za računanje klko spacov rabimo da damo na sredino
                         for (int b = 0; b < columnInUse.rows.size(); b++)
                         {
-                            if (columnInUse.rows[b].contentStr.length() > longestRowSize)
+                            if (columnInUse.rows[b].contentStr.length() > longestRowSize[b])
                             {
-                                longestRowSize.push_back(columnInUse.rows[b].contentStr.length());
-                                numberOfDashes.push_back(longestRowSize + 4);
+                                longestRowSize[b] = (columnInUse.rows[b].contentStr.length());
+
+                                numberOfDashes.push_back((longestRowSize[b] + 4));
+
                                 if (columnInUse.name.length() % 2 != 0)
                                 {
-                                    imeJeLiho = true;
+                                    bool imeJeLiho = true;
+                                    lihost.push_back(imeJeLiho);
                                 }
-                                spacesForMiddle.push_back(round((numberOfDashes[b] - columnInUse.name.length()) / 2));
+                                spacesForMiddle[b] = (round((numberOfDashes[b] - columnInUse.name.length()) / 2));
                             }
-
-
                         }
                         // Izpisovanje imen stolpcev
-                        
 
-                        ///////////////////////////// 
-                        if (imeJeLiho)
+                        /////////////////////////////
+                    }
+
+                    //Izpisovanje samo imen rowow
+                    for (int a = 0; a < tableInUse.columns.size(); a++)
+                    {
+                        if (lihost[a] == true)
                         {
-                            for (int c = 0; c < spacesForMiddle - 1; i++)
+                            for (int c = 0; c < spacesForMiddle[a]-1; i++)
                             {
                                 cout << " ";
                             }
-                            cout << columnInUse.name;
-                            for (int c = 0; c < spacesForMiddle; i++)
+                            cout << tableInUse.columns[a].name;
+                            for (int c = 0; c < spacesForMiddle[a]; i++)
                             {
                                 cout << " ";
                             }
@@ -260,12 +268,12 @@ int main()
 
                         else
                         {
-                            for (int c = 0; c < spacesForMiddle; i++)
+                            for (int c = 0; c < spacesForMiddle[a]; i++)
                             {
                                 cout << " ";
                             }
-                            cout << columnInUse.name;
-                            for (int c = 0; c < spacesForMiddle; i++)
+                            cout << tableInUse.columns[a].name;
+                            for (int c = 0; c < spacesForMiddle[a]; i++)
                             {
                                 cout << " ";
                             }
