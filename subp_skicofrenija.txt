@@ -4,17 +4,16 @@
 
 ImeTabele 
 --------------------------------------
-|    dreka     |b          |c        |
+|    dreka     |     b     |    c    |
 ---------------+-----------+---------|
 |lulekbulek    |abeceda    |pedri    |
 |              |           |         |
 |dreka         |b          |c        |
 |              |           |         |
-|lulekbulek    |abeceda    | pedri   |
-|              |           |         |
+|lulekbulek    |abeceda    |pedri    |
 --------------------------------------
 
-((sizeOdNajvečjega + 2) - sizeImenavrstice) / 2 = space count da je na sredini 
+((sizeOdNajvečjega + 4) - sizeImenavrstice) / 2 = space count da je na sredini 
 
 7-5 = 2 / 2 = 1
 
