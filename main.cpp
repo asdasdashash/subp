@@ -1,4 +1,4 @@
-//dodaj where (pogoj kdaj se izpiše vrstica) in se probaj polek NE ubit
+// dodaj where (pogoj kdaj se izpiše vrstica) in se probaj polek NE ubit
 
 #include <iostream>
 #include <vector>
@@ -101,7 +101,7 @@ public:
 };
 
 vector<column> getColumns(string inputCommand);
-vector<row> getRows(string inputCommand);
+table tableAfterInsertion(string inputssCommand, table &tableInUse);
 void printTable(table &tableInUse);
 void javiError(string type);
 
@@ -201,41 +201,42 @@ int main()
                 }
             }
         }
-else if (newCommand.theCommand == "print")
-{
-    if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
-    {
-        cout <<endl<< "---" << dbInUse.name << "---" << endl
-             << endl;
-
-        // Za vsak table ki je v bazi
-        for (int i = 0; i < dbInUse.tables.size(); i++)
+        else if (newCommand.theCommand == "print")
         {
-            printTable(dbInUse.tables[i]);
-        }
-    }
-
-    else if (newCommand.parameters.size() > 1 && newCommand.parameters[0] == "table")
-    {
-        bool tabelaNajdena = false;
-
-        // Iscemo tabelo z tem imenom
-        for (int i = 0; i < dbInUse.tables.size(); i++)
-        {
-            if (dbInUse.tables[i].name == newCommand.parameters[1])
+            if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
             {
-                printTable(dbInUse.tables[i]);
-                tabelaNajdena = true;
-                break;
+                cout << endl
+                     << "---" << dbInUse.name << "---" << endl
+                     << endl;
+
+                // Za vsak table ki je v bazi
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    printTable(dbInUse.tables[i]);
+                }
+            }
+
+            else if (newCommand.parameters.size() > 1 && newCommand.parameters[0] == "table")
+            {
+                bool tabelaNajdena = false;
+
+                // Iscemo tabelo z tem imenom
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    if (dbInUse.tables[i].name == newCommand.parameters[1])
+                    {
+                        printTable(dbInUse.tables[i]);
+                        tabelaNajdena = true;
+                        break;
+                    }
+                }
+
+                if (tabelaNajdena == false)
+                {
+                    cout << "Tabela " << newCommand.parameters[1] << " ne obstaja" << endl;
+                }
             }
         }
-
-        if (tabelaNajdena == false)
-        {
-            cout << "Tabela " << newCommand.parameters[1] << " ne obstaja" << endl;
-        }
-    }
-}
 
         else if (inputCommand == "exit")
         {
@@ -257,19 +258,9 @@ else if (newCommand.theCommand == "print")
             }
 
             table &tableInUse = dbInUse.tables[tableIndex];
-            vector<row> rowsForInsertion = getRows(inputCommand);
-
             if (tableFound)
             {
-
-                for (int i = 0; i < tableInUse.columns.size(); i++)
-                {
-                    tableInUse.columns[i].rows.push_back(rowsForInsertion[i]);
-                    if (tableInUse.columns[i].type == "string")
-                        cout << "inserted " << rowsForInsertion[i].contentStr << " into " << tableInUse.name << endl;
-                    else if (tableInUse.columns[i].type == "int")
-                        cout << "inserted " << rowsForInsertion[i].contentInt << " into " << tableInUse.name << endl;
-                }
+                tableInUse = tableAfterInsertion(inputCommand, dbInUse.tables[tableIndex]);
             }
         }
 
@@ -288,13 +279,23 @@ void javiError(string type)
 
 // Funkcija za pridobivanje columnov za kreiranje tabel
 
-vector<row> getRows(string inputCommand)
+table tableAfterInsertion(string inputCommand, table &tableInuse)
 {
 
     vector<row> rows;
-
+    string latestInsert = "";
     string rowContentStr;
     bool isInt = false;
+    vector<int> serialIndex;
+    bool isSerial = false;
+
+    for (int i = 0; i > tableInuse.columns.size(); i++)
+    {
+        if (tableInuse.columns[i].type == "serial")
+        {
+            serialIndex.push_back(i);
+        }
+    }
 
     vector<string> rowsStr;
 
@@ -305,15 +306,23 @@ vector<row> getRows(string inputCommand)
         i++;
     }
     i++;
-
+    int counter = 0;
     while (inputCommand[i] != '\0')
     {
 
         if (inputCommand[i] == ',' or inputCommand[i] == ')')
         {
+
+            if (tableInuse.columns[counter].type == "serial")
+            {
+                rowsStr.push_back("xSerx");
+            }
+
             rowsStr.push_back(rowContentStr);
 
+            counter++;
             rowContentStr = "";
+
             if (inputCommand[i] == ',')
                 i += 2;
             else
@@ -324,6 +333,7 @@ vector<row> getRows(string inputCommand)
 
         else
         {
+
             rowContentStr += inputCommand[i];
             i++;
         }
@@ -331,6 +341,7 @@ vector<row> getRows(string inputCommand)
 
     for (int i = 0; i < rowsStr.size(); i++)
     {
+
         for (int a = 0; a < rowsStr[i].length(); a++)
         {
             if (rowsStr[i][a] > '0' and rowsStr[i][a] < '9')
@@ -344,19 +355,34 @@ vector<row> getRows(string inputCommand)
             row newRow;
             newRow.contentInt = stoi(rowsStr[i]);
             newRow.contentStr = rowsStr[i];
-            rows.push_back(newRow);
+            tableInuse.columns[i].rows.push_back(newRow);
             isInt = false;
+
+            latestInsert = newRow.contentStr;
         }
 
         else
         {
-            row newRow;
-            newRow.contentStr = rowsStr[i];
-            rows.push_back(newRow);
+            if (rowsStr[i] == "xSerx")
+            {
+                row newRow;
+                newRow.contentInt = tableInuse.columns[i].rows.size() + 1;
+                newRow.contentStr = to_string(newRow.contentInt);
+                tableInuse.columns[i].rows.push_back(newRow);
+                latestInsert = newRow.contentStr;
+            }
+            else
+            {
+                row newRow;
+                newRow.contentStr = rowsStr[i];
+                tableInuse.columns[i].rows.push_back(newRow);
+                latestInsert = newRow.contentStr;
+            }
         }
+        cout<<"inserted "<<latestInsert<<" into "<<tableInuse.name<<endl;
     }
 
-    return rows;
+    return tableInuse;
 }
 
 vector<column> getColumns(string inputCommand)
