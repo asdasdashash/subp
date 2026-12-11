@@ -103,7 +103,7 @@ public:
 vector<column> getColumns(string inputCommand);
 table tableAfterInsertion(string inputssCommand, table &tableInUse);
 void printTable(table &tableInUse);
-void javiError(string type);
+void alarm(string type);
 
 int main()
 {
@@ -116,8 +116,9 @@ int main()
     string inputCommand = "";
     string parameter;
     int totalVrsticeLength = 0;
+    bool alarmSprožen = false;
 
-    while (inputCommand != "exit")
+    while (inputCommand != "amen")
     {
         database &dbInUse = lulek.databases[lulek.dbInUseId];
 
@@ -130,7 +131,7 @@ int main()
 
         // create command
 
-        if (newCommand.theCommand == "create")
+        if (newCommand.theCommand == "bogustvari")
         {
 
             // create database
@@ -146,23 +147,39 @@ int main()
 
             else if (newCommand.parameters[0] == "table")
             {
-                if (lulek.dbInUseName == "")
+                if (dbInUse.name == "")
                 {
-                    javiError("no db in use");
+                    alarm("no db in use");
                 }
 
                 else
                 {
-                    table newTable(newCommand.parameters[1], getColumns(inputCommand));
-                    dbInUse.tables.push_back(newTable);
 
-                    cout << "created table: " << newTable.name << endl;
+                    table newTable(newCommand.parameters[1], getColumns(inputCommand));
+
+                    // Temporary alarm zato ker še serial ni good
+
+                    for (int i = 0; i < newTable.columns.size(); i++)
+                    {
+                        if (newTable.columns[i].type == "serial" and i != 0)
+                        {
+                            alarm("serial type must be only in the first column (ne sprašuj zakaj)");
+                            alarmSprožen = true;
+                        }
+                    }
+
+                    if (!alarmSprožen)
+                    {
+                        dbInUse.tables.push_back(newTable);
+
+                        cout << "created table: " << newTable.name << endl;
+                    }
                 }
             }
 
             else
             {
-                javiError("syntax");
+                alarm("syntax");
             }
         }
 
@@ -201,7 +218,7 @@ int main()
                 }
             }
         }
-        else if (newCommand.theCommand == "print")
+        else if (newCommand.theCommand == "bogpokazi")
         {
             if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
             {
@@ -236,14 +253,14 @@ int main()
                     cout << "Tabela " << newCommand.parameters[1] << " ne obstaja" << endl;
                 }
             }
+
+            else
+                alarm("syntax");
         }
 
-        else if (inputCommand == "exit")
-        {
-            cout << "Goodbye pookie";
-        }
+        
 
-        else if (newCommand.theCommand == "insert" and newCommand.parameters[0] == "into")
+        else if (newCommand.theCommand == "bogdaj" and newCommand.parameters[0] == "v")
         {
 
             bool tableFound = false;
@@ -261,23 +278,33 @@ int main()
             if (tableFound)
             {
                 tableInUse = tableAfterInsertion(inputCommand, dbInUse.tables[tableIndex]);
+                cout << "Insertion complete" << endl;
             }
+        }
+
+        else if (inputCommand == "gospod z vami")
+        {
+            cout << "in s tvojim duhom"<<endl;
+        }
+
+        else if(inputCommand == "amen"){
+            cout<<"Hvaljen jezus"<<endl;
         }
 
         else
         {
-            javiError("sytnax");
+            alarm("sytnax");
         }
     }
 }
 
 // error notification
-void javiError(string type)
+void alarm(string type)
 {
     cout << "error: " << type << endl;
 }
 
-// Funkcija za pridobivanje columnov za kreiranje tabel
+//Funkcija ki preko parametrov ustvari novo tabelo (po insertanju)
 
 table tableAfterInsertion(string inputCommand, table &tableInuse)
 {
@@ -288,6 +315,7 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
     bool isInt = false;
     vector<int> serialIndex;
     bool isSerial = false;
+    bool isString = false;
 
     for (int i = 0; i > tableInuse.columns.size(); i++)
     {
@@ -344,9 +372,15 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
 
         for (int a = 0; a < rowsStr[i].length(); a++)
         {
-            if (rowsStr[i][a] > '0' and rowsStr[i][a] < '9')
+            if (!isString and (rowsStr[i][a] > '0' and rowsStr[i][a] < '9'))
             {
+        
                 isInt = true;
+
+            }
+
+            else{
+                isString = true;
             }
         }
 
@@ -357,8 +391,6 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
             newRow.contentStr = rowsStr[i];
             tableInuse.columns[i].rows.push_back(newRow);
             isInt = false;
-
-            latestInsert = newRow.contentStr;
         }
 
         else
@@ -369,17 +401,14 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
                 newRow.contentInt = tableInuse.columns[i].rows.size() + 1;
                 newRow.contentStr = to_string(newRow.contentInt);
                 tableInuse.columns[i].rows.push_back(newRow);
-                latestInsert = newRow.contentStr;
             }
             else
             {
                 row newRow;
                 newRow.contentStr = rowsStr[i];
                 tableInuse.columns[i].rows.push_back(newRow);
-                latestInsert = newRow.contentStr;
             }
         }
-        cout<<"inserted "<<latestInsert<<" into "<<tableInuse.name<<endl;
     }
 
     return tableInuse;
