@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <bits/stdc++.h> // Za round()
+#include <fstream>
 using namespace std;
 
 class command
@@ -131,7 +132,7 @@ int main()
 
         // create command
 
-        if (newCommand.theCommand == "bogustvari")
+        if (newCommand.theCommand == "bogustvari" or newCommand.theCommand == "create")
         {
 
             // create database
@@ -218,7 +219,7 @@ int main()
                 }
             }
         }
-        else if (newCommand.theCommand == "bogpokazi")
+        else if (newCommand.theCommand == "bogpokazi" or newCommand.theCommand == "print")
         {
             if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
             {
@@ -258,9 +259,164 @@ int main()
                 alarm("syntax");
         }
 
-        
+        else if (newCommand.theCommand == "save" or newCommand.theCommand == "bognepozabi")
+        {
+            ofstream file("db.txt");
 
-        else if (newCommand.theCommand == "bogdaj" and newCommand.parameters[0] == "v")
+            // Check whether the file opened
+            if (!file.is_open())
+            {
+                cerr << "Unable to open file";
+                return 1;
+            }
+
+            // Write data
+
+            for (int i = 1; i < lulek.databases.size(); i++)
+            {
+                database &thisDB = lulek.databases[i];
+                file << "*" << thisDB.name << endl;
+
+                for (int a = 0; a < thisDB.tables.size(); a++)
+                {
+                    table &thisTable = thisDB.tables[a];
+                    file << "-" << thisTable.name << endl;
+
+                    for (int b = 0; b < thisTable.columns.size(); b++)
+                    {
+                        column &thisColumn = thisTable.columns[b];
+                        file << "." << thisColumn.name << ";" << thisColumn.type << endl;
+
+                        for (int c = 0; c < thisColumn.rows.size(); c++)
+                        {
+                            row thisRow = thisColumn.rows[c];
+                            file << "," << thisRow.contentStr << endl;
+                        }
+                    }
+                }
+            }
+
+            // Close the file
+            file.close();
+
+            cout << "saved" << endl;
+        }
+
+        else if (newCommand.theCommand == "load" or newCommand.theCommand == "bogspomnise")
+        {
+
+            ifstream file("db.txt");
+
+            string line;
+            string tempName;
+            string columnType;
+
+            int valueInt;
+            int index = 0;
+            bool isInt = false;
+            bool isString = false;
+
+            vector<column> allColumns;
+
+            database *currentDB = nullptr;
+            table *currentTable = nullptr;
+            column *currentColumn = nullptr;
+
+            while (getline(file, line))
+            {
+
+                if (line[0] == '.')
+                {
+                    for (int i = 1; line[i] != ';'; i++)
+                    {
+                        tempName += line[i];
+
+                        index = i;
+                    }
+
+                    for (int i = index; i < line.length(); i++)
+                    {
+                        columnType += line[i];
+                    }
+                }
+
+                else if (line[0] == ',')
+                {
+                    for (int i = 1; i < line.length(); i++)
+                    {
+                        if (!isString and (line[i] > '0' and line[i] < '9'))
+                        {
+                            isInt = true;
+                        }
+
+                        else
+                        {
+                            isString = true;
+                        }
+
+                        tempName += line[i];
+                    }
+                }
+
+                else
+                {
+
+                    for (int i = 1; i < line.length(); i++)
+                    {
+                        tempName += line[i];
+                    }
+                }
+
+                //* označuje bazo
+                if (line[0] == '*')
+                {
+                    database newDB(tempName, lulek.databases.size());
+                    currentDB = &newDB;
+                    lulek.databases.push_back(newDB);
+                }
+
+                //- označuje table
+                if (line[0] == '-')
+                {
+                    table newTable(tempName, allColumns);
+                    currentDB->tables.push_back(newTable);
+                    currentTable = &newTable;
+                }
+                //. označuje columne
+                if (line[0] == '.')
+                {
+                    column newColumn(tempName, columnType);
+                    currentTable->columns.push_back(newColumn);
+                    currentColumn = &newColumn;
+                }
+                //, označuje rowe
+
+                if (line[0] == ',')
+                {
+                    row newRow;
+                    newRow.contentStr = tempName;
+
+                    if (isInt)
+                    {
+                        newRow.contentInt = stoi(newRow.contentStr);
+                    }
+
+                    else
+                    {
+                        newRow.contentInt = -1;
+                    }
+
+                    currentColumn->rows.push_back(newRow);
+
+                    isInt = false;
+                    isString = false;
+                }
+            }
+
+            cout << "loaded database" << endl;
+        }
+
+        else if (newCommand.theCommand == "bogdaj" or newCommand.theCommand == "insert" and newCommand.parameters[0] == "v" or newCommand.parameters[0] == "into")
         {
 
             bool tableFound = false;
@@ -284,11 +440,12 @@ int main()
 
         else if (inputCommand == "gospod z vami")
         {
-            cout << "in s tvojim duhom"<<endl;
+            cout << "in s tvojim duhom" << endl;
         }
 
-        else if(inputCommand == "amen"){
-            cout<<"Hvaljen jezus"<<endl;
+        else if (inputCommand == "amen")
+        {
+            cout << "Hvaljen jezus" << endl;
         }
 
         else
@@ -304,7 +461,7 @@ void alarm(string type)
     cout << "error: " << type << endl;
 }
 
-//Funkcija ki preko parametrov ustvari novo tabelo (po insertanju)
+// Funkcija ki preko parametrov ustvari novo tabelo (po insertanju)
 
 table tableAfterInsertion(string inputCommand, table &tableInuse)
 {
@@ -374,12 +531,12 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
         {
             if (!isString and (rowsStr[i][a] > '0' and rowsStr[i][a] < '9'))
             {
-        
-                isInt = true;
 
+                isInt = true;
             }
 
-            else{
+            else
+            {
                 isString = true;
             }
         }
