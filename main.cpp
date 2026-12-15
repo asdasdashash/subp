@@ -259,9 +259,32 @@ int main()
                 alarm("syntax");
         }
 
+        else if (newCommand.theCommand == "list" and newCommand.parameters.size() > 0)
+        {
+            if (newCommand.parameters[0] == "dbs")
+            {
+                for (int i = 0; i < lulek.databases.size(); i++)
+                {
+                    cout << lulek.databases[i].name << endl;
+                }
+            }
+
+            else if (newCommand.parameters[0] == "tables")
+            {
+                for (int i = 0; i < lulek.databases.size(); i++)
+                {
+                    cout << lulek.databases[i].name << endl;
+                    for (int a = 0; a < lulek.databases[i].tables.size(); a++)
+                    {
+                        cout << lulek.databases[i].tables[a].name;
+                    }
+                }
+            }
+        }
+
         else if (newCommand.theCommand == "save" or newCommand.theCommand == "bognepozabi")
         {
-            ofstream file("db.txt");
+            ofstream file("db.txt", ios::out | ios::trunc);
 
             // Check whether the file opened
             if (!file.is_open())
@@ -304,8 +327,19 @@ int main()
 
         else if (newCommand.theCommand == "load" or newCommand.theCommand == "bogspomnise")
         {
-
             ifstream file("db.txt");
+
+            if (!file.is_open())
+            {
+                cerr << "Unable to open file" << endl;
+                return 1;
+            }
+
+            
+            if (lulek.databases.size() > 1)
+            {
+                lulek.databases.erase(lulek.databases.begin() + 1, lulek.databases.end());
+            }
 
             string line;
             string tempName;
@@ -334,7 +368,7 @@ int main()
                         index = i;
                     }
 
-                    for (int i = index; i < line.length(); i++)
+                    for (int i = index + 2; i < line.length(); i++)
                     {
                         columnType += line[i];
                     }
@@ -344,7 +378,7 @@ int main()
                 {
                     for (int i = 1; i < line.length(); i++)
                     {
-                        if (!isString and (line[i] > '0' and line[i] < '9'))
+                        if (!isString and (line[i] >= '0' and line[i] <= '9'))
                         {
                             isInt = true;
                         }
@@ -371,8 +405,9 @@ int main()
                 if (line[0] == '*')
                 {
                     database newDB(tempName, lulek.databases.size());
-                    currentDB = &newDB;
                     lulek.databases.push_back(newDB);
+                    currentDB = &lulek.databases.back();
+                    cout << "Loaded db " << newDB.name << endl;
                 }
 
                 //- označuje table
@@ -380,14 +415,14 @@ int main()
                 {
                     table newTable(tempName, allColumns);
                     currentDB->tables.push_back(newTable);
-                    currentTable = &newTable;
+                    currentTable = &currentDB->tables.back();
                 }
                 //. označuje columne
                 if (line[0] == '.')
                 {
                     column newColumn(tempName, columnType);
                     currentTable->columns.push_back(newColumn);
-                    currentColumn = &newColumn;
+                    currentColumn = &currentTable->columns.back();
                 }
                 //, označuje rowe
 
@@ -396,9 +431,9 @@ int main()
                     row newRow;
                     newRow.contentStr = tempName;
 
-                    if (isInt)
+                    if (isInt and !isString)
                     {
-                        newRow.contentInt = stoi(newRow.contentStr);
+                        newRow.contentInt = stoi(tempName);
                     }
 
                     else
@@ -411,6 +446,9 @@ int main()
                     isInt = false;
                     isString = false;
                 }
+
+                tempName = "";
+                columnType = "";
             }
 
             cout << "loaded database" << endl;
