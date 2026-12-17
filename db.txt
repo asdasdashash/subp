@@ -1,0 +1,11 @@
+*tinzer
+-users
+.id;serial
+,1
+,2
+.username;string
+,lulek123
+,lul123
+.balance;int
+,1200
+,1560

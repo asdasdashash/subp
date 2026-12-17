@@ -16,30 +16,52 @@ public:
     command(string input)
     {
         int index = 0;
-        int n = input.length();
+        int inLength = input.length();
 
-        while (index < n and input[index] == ' ')
+        while (index < inLength and input[index] == ' ')
+        {
             index++;
+        }
 
-        while (index < n and input[index] != ' ')
+        while (index < inLength and input[index] != ' ')
         {
             theCommand += input[index++];
         }
 
-        while (index < n)
+        cout<<"TheCommand: "<<theCommand<<endl;
+
+        while (index < inLength)
         {
-            while (index < n and input[index] == ' ')
+            while (index < inLength and input[index] == ' ')
+            {
                 index++;
-            if (index >= n)
+            }
+            if (index >= inLength)
                 break;
 
             string parameter;
-            while (index < n and input[index] != ' ')
+
+            while (index < inLength and input[index] != ' ')
             {
-                parameter += input[index++];
+                if (input[index] == '(')
+                {
+                    while (input[index] != ')')
+                    {
+                        parameter += input[index++];
+                    }
+                }
+
+                else
+                {
+                    parameter += input[index++];
+                }
             }
 
             parameters.push_back(parameter);
+        }
+
+        for(int i = 0; i<parameters.size(); i++){
+            cout<<"Parameter "<<i<<": "<<parameters[i]<<endl;
         }
     }
 };
@@ -148,12 +170,31 @@ int main()
 
             else if (newCommand.parameters[0] == "table")
             {
-                if (dbInUse.name == "")
+                if (dbInUse.name == "none")
                 {
                     alarm("no db in use");
+                    alarmSprožen = true;
                 }
 
-                else
+                else if(newCommand.parameters.size() > 3){
+                    alarm("too many parameters");
+                    alarmSprožen = true;
+                }
+
+                else if(newCommand.parameters[1][0] == '('){
+                    alarm("syntax");
+                    alarmSprožen = true;
+                }
+
+                for(int i = 0; i<dbInUse.tables.size(); i++){
+                    if(newCommand.parameters[1] == dbInUse.tables[i].name){
+                        alarm("table already exists in db");
+                        alarmSprožen = true;
+                        break;
+                    }
+                }
+
+                if(!alarmSprožen)
                 {
 
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
@@ -182,6 +223,8 @@ int main()
             {
                 alarm("syntax");
             }
+
+            alarmSprožen = false;
         }
 
         // switch command
@@ -251,8 +294,12 @@ int main()
 
                 if (tabelaNajdena == false)
                 {
-                    cout << "Tabela " << newCommand.parameters[1] << " ne obstaja" << endl;
+                    alarm("tabela ne obstaja");
                 }
+            }
+
+            else if (newCommand.parameters.size() > 0 and newCommand.parameters[0] == "column")
+            {
             }
 
             else
@@ -335,7 +382,6 @@ int main()
                 return 1;
             }
 
-            
             if (lulek.databases.size() > 1)
             {
                 lulek.databases.erase(lulek.databases.begin() + 1, lulek.databases.end());
@@ -709,7 +755,7 @@ void printTable(table &tableInUse)
 
         longestRowSize.push_back(nameLength);
 
-        // Iscemo najdaljsi row v tem columnu
+        // iscemo najdaljsi row v tem columnu
         for (int b = 0; b < sizeOfRows; b++)
         {
             int rowLength = columnInUse.rows[b].contentStr.length();
