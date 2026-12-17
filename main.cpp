@@ -28,7 +28,6 @@ public:
             theCommand += input[index++];
         }
 
-        cout<<"TheCommand: "<<theCommand<<endl;
 
         while (index < inLength)
         {
@@ -60,9 +59,6 @@ public:
             parameters.push_back(parameter);
         }
 
-        for(int i = 0; i<parameters.size(); i++){
-            cout<<"Parameter "<<i<<": "<<parameters[i]<<endl;
-        }
     }
 };
 
@@ -99,6 +95,7 @@ public:
         name = nameIn;
         columns = columnsIn;
     }
+
 };
 
 class database
@@ -127,6 +124,7 @@ vector<column> getColumns(string inputCommand);
 table tableAfterInsertion(string inputssCommand, table &tableInUse);
 void printTable(table &tableInUse);
 void alarm(string type);
+void debug(string message);
 
 int main()
 {
@@ -176,25 +174,29 @@ int main()
                     alarmSprožen = true;
                 }
 
-                else if(newCommand.parameters.size() > 3){
+                else if (newCommand.parameters.size() > 3)
+                {
                     alarm("too many parameters");
                     alarmSprožen = true;
                 }
 
-                else if(newCommand.parameters[1][0] == '('){
+                else if (newCommand.parameters[1][0] == '(')
+                {
                     alarm("syntax");
                     alarmSprožen = true;
                 }
 
-                for(int i = 0; i<dbInUse.tables.size(); i++){
-                    if(newCommand.parameters[1] == dbInUse.tables[i].name){
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    if (newCommand.parameters[1] == dbInUse.tables[i].name)
+                    {
                         alarm("table already exists in db");
                         alarmSprožen = true;
                         break;
                     }
                 }
 
-                if(!alarmSprožen)
+                if (!alarmSprožen)
                 {
 
                     table newTable(newCommand.parameters[1], getColumns(inputCommand));
@@ -224,7 +226,7 @@ int main()
                 alarm("syntax");
             }
 
-            alarmSprožen = false;
+            
         }
 
         // switch command
@@ -298,12 +300,84 @@ int main()
                 }
             }
 
-            else if (newCommand.parameters.size() > 0 and newCommand.parameters[0] == "column")
+            else if (newCommand.parameters.size() == 4 and newCommand.parameters[0] == "column")
             {
+                vector<string> columnsToShow;
+                vector<column> newTableColumns;
+                string columnToShow = "";
+
+                bool tableFound = false;
+                bool columnFound = false;
+                table *currentTable;
+
+                for (int i = 0; i < dbInUse.tables.size() and !tableFound; i++)
+                {
+                    if (newCommand.parameters[3] == dbInUse.tables[i].name)
+                    {
+                        tableFound = true;
+                        currentTable = &dbInUse.tables[i];
+                    }
+                }
+
+                if (tableFound)
+                {
+
+                    // Dajanje columnov ki jih hoče uporabnik v vector
+                    for (int i = 1;i<newCommand.parameters[1].length(); i++)
+                    {
+
+                        if (newCommand.parameters[1][i] == ',' or newCommand.parameters[1][i] == ')')
+                        {
+                            if(newCommand.parameters[1][i] == ','){i++;}
+                            columnsToShow.push_back(columnToShow);
+                            columnToShow = "";
+                        }
+
+                        else
+                        {
+                            columnToShow += newCommand.parameters[1][i];
+                            
+                        }
+                    }
+
+                    for (int i = 0; i < columnsToShow.size() and !alarmSprožen; i++)
+                    {
+                        for (int a = 0; a < currentTable->columns.size() && !columnFound; a++)
+                        {
+
+                            if (columnsToShow[i] == currentTable->columns[a].name)
+                            {
+                                columnFound = true;
+                                newTableColumns.push_back(currentTable->columns[a]);
+                            }
+                        }
+
+                        if(!columnFound){
+                            alarm("Column not found in table");
+                            alarmSprožen = true;
+
+                        }
+
+                        columnFound = false;
+
+                    
+
+
+                    }
+
+
+                    if(!alarmSprožen){
+                        table newTable(currentTable->name, newTableColumns); 
+                        printTable(newTable);
+                    }
+                }
             }
 
             else
+            {
                 alarm("syntax");
+            }
+
         }
 
         else if (newCommand.theCommand == "list" and newCommand.parameters.size() > 0)
@@ -536,6 +610,7 @@ int main()
         {
             alarm("sytnax");
         }
+        alarmSprožen = false;
     }
 }
 
@@ -543,6 +618,10 @@ int main()
 void alarm(string type)
 {
     cout << "error: " << type << endl;
+}
+
+void debug(string message){
+    cout<<message<<endl;
 }
 
 // Funkcija ki preko parametrov ustvari novo tabelo (po insertanju)
