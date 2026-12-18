@@ -475,7 +475,6 @@ int main()
         else if (newCommand.theCommand == "alter" or newCommand.theCommand == "bogspremeni")
         {
 
-            debug("Prislo je v alter");
             bool tableFound = false;
             table *tableInUse;
             int oldColumnsIndex;
@@ -486,7 +485,6 @@ int main()
             // Iskanje tabele
             for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
             {
-                debug("Zacelo je preverjat table");
                 if (newCommand.parameters[0] == dbInUse.tables[i].name)
                 {
                     tableFound = true;
@@ -530,7 +528,6 @@ int main()
                 if (!alarmSprožen)
                 {
 
-                    debug("Prišlo je v !alarmSprožen");
                     newColumns = getColumns(inputCommand);
 
                     // Dodajanje columnov
@@ -539,13 +536,11 @@ int main()
                         tableInUse->columns.push_back(newColumns[i]);
                     }
 
-                    debug("Columni so se dodali");
 
                     // Dodajanje empty rowow
 
                     for (int i = oldColumnsIndex; i < tableInUse->columns.size(); i++)
                     {
-                        debug("Prišlo je v zanko 1");
                         for (int a = 0; a < tableInUse->columns[0].rows.size(); a++)
                         {
                             debug("Prišlo je v zanko 2");
