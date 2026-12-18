@@ -3,9 +3,12 @@
 .id;serial
 ,1
 ,2
+,3
 .username;string
 ,lulek123
 ,lul123
+,nigger123
 .balance;int
 ,1200
 ,1560
+,100

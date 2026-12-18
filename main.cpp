@@ -28,7 +28,6 @@ public:
             theCommand += input[index++];
         }
 
-
         while (index < inLength)
         {
             while (index < inLength and input[index] == ' ')
@@ -58,7 +57,6 @@ public:
 
             parameters.push_back(parameter);
         }
-
     }
 };
 
@@ -95,7 +93,6 @@ public:
         name = nameIn;
         columns = columnsIn;
     }
-
 };
 
 class database
@@ -125,7 +122,8 @@ table tableAfterInsertion(string inputssCommand, table &tableInUse);
 void printTable(table &tableInUse);
 void alarm(string type);
 void debug(string message);
-
+void load(subp *lulek);
+bool save(subp* lulek);
 int main()
 {
     subp lulek;
@@ -138,8 +136,33 @@ int main()
     string parameter;
     int totalVrsticeLength = 0;
     bool alarmSprožen = false;
+    bool savedLatest = true;
 
-    while (inputCommand != "amen")
+    cout << "Do you want to load the database from file? (Y/n)" << endl<<":";
+    string loadChoice;
+    getline(cin, loadChoice);
+
+    if (loadChoice == "")
+        loadChoice = "y";
+
+    if (loadChoice == "y" or loadChoice == "Y")
+    {
+        load(&lulek);
+    }
+
+    else if (loadChoice == "n" or loadChoice == "N")
+    {
+        cout << "ok"<<endl;
+    }
+
+    else
+    {
+        cout << "Are u retarded?";
+    }
+
+    loadChoice = "";
+
+    while (inputCommand != "amen" and inputCommand != "exit")
     {
         database &dbInUse = lulek.databases[lulek.dbInUseId];
 
@@ -224,9 +247,11 @@ int main()
             else
             {
                 alarm("syntax");
+                alarmSprožen = true;
             }
 
-            
+            if (!alarmSprožen)
+                savedLatest = false;
         }
 
         // switch command
@@ -260,9 +285,11 @@ int main()
 
                 else
                 {
-                    cout << "database not found." << endl;
+                    alarm("database not found");
+                    alarmSprožen = true;
                 }
             }
+
         }
         else if (newCommand.theCommand == "bogpokazi" or newCommand.theCommand == "print")
         {
@@ -297,8 +324,11 @@ int main()
                 if (tabelaNajdena == false)
                 {
                     alarm("tabela ne obstaja");
+                    alarmSprožen = true;
                 }
             }
+
+
 
             else if (newCommand.parameters.size() == 4 and newCommand.parameters[0] == "column")
             {
@@ -323,12 +353,15 @@ int main()
                 {
 
                     // Dajanje columnov ki jih hoče uporabnik v vector
-                    for (int i = 1;i<newCommand.parameters[1].length(); i++)
+                    for (int i = 1; i < newCommand.parameters[1].length(); i++)
                     {
 
                         if (newCommand.parameters[1][i] == ',' or newCommand.parameters[1][i] == ')')
                         {
-                            if(newCommand.parameters[1][i] == ','){i++;}
+                            if (newCommand.parameters[1][i] == ',')
+                            {
+                                i++;
+                            }
                             columnsToShow.push_back(columnToShow);
                             columnToShow = "";
                         }
@@ -336,7 +369,6 @@ int main()
                         else
                         {
                             columnToShow += newCommand.parameters[1][i];
-                            
                         }
                     }
 
@@ -352,23 +384,20 @@ int main()
                             }
                         }
 
-                        if(!columnFound){
+                        if (!columnFound)
+                        {
                             alarm("Column not found in table");
                             alarmSprožen = true;
-
                         }
 
                         columnFound = false;
-
-                    
-
-
                     }
 
-
-                    if(!alarmSprožen){
-                        table newTable(currentTable->name, newTableColumns); 
+                    if (!alarmSprožen)
+                    {
+                        table newTable(currentTable->name, newTableColumns);
                         printTable(newTable);
+                        savedLatest = false;
                     }
                 }
             }
@@ -377,14 +406,13 @@ int main()
             {
                 alarm("syntax");
             }
-
         }
 
         else if (newCommand.theCommand == "list" and newCommand.parameters.size() > 0)
         {
             if (newCommand.parameters[0] == "dbs")
             {
-                for (int i = 0; i < lulek.databases.size(); i++)
+                for (int i = 1; i < lulek.databases.size(); i++)
                 {
                     cout << lulek.databases[i].name << endl;
                 }
@@ -392,12 +420,12 @@ int main()
 
             else if (newCommand.parameters[0] == "tables")
             {
-                for (int i = 0; i < lulek.databases.size(); i++)
+                for (int i = 1; i < lulek.databases.size(); i++)
                 {
                     cout << lulek.databases[i].name << endl;
                     for (int a = 0; a < lulek.databases[i].tables.size(); a++)
                     {
-                        cout << lulek.databases[i].tables[a].name;
+                        cout << "-" <<lulek.databases[i].tables[a].name;
                     }
                 }
             }
@@ -405,176 +433,15 @@ int main()
 
         else if (newCommand.theCommand == "save" or newCommand.theCommand == "bognepozabi")
         {
-            ofstream file("db.txt", ios::out | ios::trunc);
-
-            // Check whether the file opened
-            if (!file.is_open())
-            {
-                cerr << "Unable to open file";
-                return 1;
-            }
-
-            // Write data
-
-            for (int i = 1; i < lulek.databases.size(); i++)
-            {
-                database &thisDB = lulek.databases[i];
-                file << "*" << thisDB.name << endl;
-
-                for (int a = 0; a < thisDB.tables.size(); a++)
-                {
-                    table &thisTable = thisDB.tables[a];
-                    file << "-" << thisTable.name << endl;
-
-                    for (int b = 0; b < thisTable.columns.size(); b++)
-                    {
-                        column &thisColumn = thisTable.columns[b];
-                        file << "." << thisColumn.name << ";" << thisColumn.type << endl;
-
-                        for (int c = 0; c < thisColumn.rows.size(); c++)
-                        {
-                            row thisRow = thisColumn.rows[c];
-                            file << "," << thisRow.contentStr << endl;
-                        }
-                    }
-                }
-            }
-
-            // Close the file
-            file.close();
-
-            cout << "saved" << endl;
+            savedLatest = save(&lulek);
         }
 
         else if (newCommand.theCommand == "load" or newCommand.theCommand == "bogspomnise")
         {
-            ifstream file("db.txt");
-
-            if (!file.is_open())
-            {
-                cerr << "Unable to open file" << endl;
-                return 1;
-            }
-
-            if (lulek.databases.size() > 1)
-            {
-                lulek.databases.erase(lulek.databases.begin() + 1, lulek.databases.end());
-            }
-
-            string line;
-            string tempName;
-            string columnType;
-
-            int valueInt;
-            int index = 0;
-            bool isInt = false;
-            bool isString = false;
-
-            vector<column> allColumns;
-
-            database *currentDB = nullptr;
-            table *currentTable = nullptr;
-            column *currentColumn = nullptr;
-
-            while (getline(file, line))
-            {
-
-                if (line[0] == '.')
-                {
-                    for (int i = 1; line[i] != ';'; i++)
-                    {
-                        tempName += line[i];
-
-                        index = i;
-                    }
-
-                    for (int i = index + 2; i < line.length(); i++)
-                    {
-                        columnType += line[i];
-                    }
-                }
-
-                else if (line[0] == ',')
-                {
-                    for (int i = 1; i < line.length(); i++)
-                    {
-                        if (!isString and (line[i] >= '0' and line[i] <= '9'))
-                        {
-                            isInt = true;
-                        }
-
-                        else
-                        {
-                            isString = true;
-                        }
-
-                        tempName += line[i];
-                    }
-                }
-
-                else
-                {
-
-                    for (int i = 1; i < line.length(); i++)
-                    {
-                        tempName += line[i];
-                    }
-                }
-
-                //* označuje bazo
-                if (line[0] == '*')
-                {
-                    database newDB(tempName, lulek.databases.size());
-                    lulek.databases.push_back(newDB);
-                    currentDB = &lulek.databases.back();
-                    cout << "Loaded db " << newDB.name << endl;
-                }
-
-                //- označuje table
-                if (line[0] == '-')
-                {
-                    table newTable(tempName, allColumns);
-                    currentDB->tables.push_back(newTable);
-                    currentTable = &currentDB->tables.back();
-                }
-                //. označuje columne
-                if (line[0] == '.')
-                {
-                    column newColumn(tempName, columnType);
-                    currentTable->columns.push_back(newColumn);
-                    currentColumn = &currentTable->columns.back();
-                }
-                //, označuje rowe
-
-                if (line[0] == ',')
-                {
-                    row newRow;
-                    newRow.contentStr = tempName;
-
-                    if (isInt and !isString)
-                    {
-                        newRow.contentInt = stoi(tempName);
-                    }
-
-                    else
-                    {
-                        newRow.contentInt = -1;
-                    }
-
-                    currentColumn->rows.push_back(newRow);
-
-                    isInt = false;
-                    isString = false;
-                }
-
-                tempName = "";
-                columnType = "";
-            }
-
-            cout << "loaded database" << endl;
+            load(&lulek);
         }
 
-        else if (newCommand.theCommand == "bogdaj" or newCommand.theCommand == "insert" and newCommand.parameters[0] == "v" or newCommand.parameters[0] == "into")
+        else if ((newCommand.theCommand == "bogdaj" or newCommand.theCommand == "insert") and (newCommand.parameters[0] == "v" or newCommand.parameters[0] == "into"))
         {
 
             bool tableFound = false;
@@ -586,10 +453,18 @@ int main()
                     tableFound = true;
                     tableIndex = i;
                 }
+                else{
+                    alarm("table not found");
+                }
+            }
+
+            if(newCommand.parameters.size() != 3){
+                alarm("syntax");
+                alarmSprožen = true;
             }
 
             table &tableInUse = dbInUse.tables[tableIndex];
-            if (tableFound)
+            if (!alarmSprožen)
             {
                 tableInUse = tableAfterInsertion(inputCommand, dbInUse.tables[tableIndex]);
                 cout << "Insertion complete" << endl;
@@ -601,15 +476,33 @@ int main()
             cout << "in s tvojim duhom" << endl;
         }
 
-        else if (inputCommand == "amen")
+        else if (inputCommand == "amen" or inputCommand == "exit")
         {
-            cout << "Hvaljen jezus" << endl;
+            if(!savedLatest){
+                cout<<"would you like to save? (Y/n)"<<endl<<":";
+                getline(cin, loadChoice);
+
+                if(loadChoice == "" or loadChoice == "y" or loadChoice == "Y"){
+                    savedLatest = save(&lulek);
+                    cout<<"okee gudbaj";
+                }
+
+                else if(loadChoice == "n" or loadChoice == "N"){
+                    cout<<"ok, gudbaj";
+                }
+
+                else{
+                    cout<<"Are u retarted? adijo.";
+                }
+                
+            }
         }
 
         else
         {
             alarm("sytnax");
         }
+
         alarmSprožen = false;
     }
 }
@@ -620,8 +513,177 @@ void alarm(string type)
     cout << "error: " << type << endl;
 }
 
-void debug(string message){
-    cout<<message<<endl;
+void debug(string message)
+{
+    cout << message << endl;
+}
+
+bool save(subp *lulek)
+{
+    ofstream file("db.txt", ios::out | ios::trunc);
+
+    // Check whether the file opened
+    if (!file.is_open())
+    {
+        cerr << "Unable to open file";
+    }
+
+    // Write data
+
+    for (int i = 1; i < lulek->databases.size(); i++)
+    {
+        database &thisDB = lulek->databases[i];
+        file << "*" << thisDB.name << endl;
+
+        for (int a = 0; a < thisDB.tables.size(); a++)
+        {
+            table &thisTable = thisDB.tables[a];
+            file << "-" << thisTable.name << endl;
+
+            for (int b = 0; b < thisTable.columns.size(); b++)
+            {
+                column &thisColumn = thisTable.columns[b];
+                file << "." << thisColumn.name << ";" << thisColumn.type << endl;
+
+                for (int c = 0; c < thisColumn.rows.size(); c++)
+                {
+                    row thisRow = thisColumn.rows[c];
+                    file << "," << thisRow.contentStr << endl;
+                }
+            }
+        }
+    }
+
+    // Close the file
+    file.close();
+
+    cout << "saved" << endl;
+    return true;
+}
+
+void load(subp *lulek)
+{
+    ifstream file("db.txt");
+
+    if (!file.is_open())
+    {
+        cerr << "Unable to open file" << endl;
+    }
+
+    if (lulek->databases.size() > 1)
+    {
+        lulek->databases.erase(lulek->databases.begin() + 1, lulek->databases.end());
+    }
+
+    string line;
+    string tempName;
+    string columnType;
+
+    int valueInt;
+    int index = 0;
+    bool isInt = false;
+    bool isString = false;
+
+    vector<column> allColumns;
+
+    database *currentDB = nullptr;
+    table *currentTable = nullptr;
+    column *currentColumn = nullptr;
+
+    while (getline(file, line))
+    {
+
+        if (line[0] == '.')
+        {
+            for (int i = 1; line[i] != ';'; i++)
+            {
+                tempName += line[i];
+
+                index = i;
+            }
+
+            for (int i = index + 2; i < line.length(); i++)
+            {
+                columnType += line[i];
+            }
+        }
+
+        else if (line[0] == ',')
+        {
+            for (int i = 1; i < line.length(); i++)
+            {
+                if (!isString and (line[i] >= '0' and line[i] <= '9'))
+                {
+                    isInt = true;
+                }
+
+                else
+                {
+                    isString = true;
+                }
+
+                tempName += line[i];
+            }
+        }
+
+        else
+        {
+
+            for (int i = 1; i < line.length(); i++)
+            {
+                tempName += line[i];
+            }
+        }
+
+        //* označuje bazo
+        if (line[0] == '*')
+        {
+            database newDB(tempName, lulek->databases.size());
+            lulek->databases.push_back(newDB);
+            currentDB = &lulek->databases.back();
+            cout << "loaded db " << newDB.name << endl;
+        }
+
+        //- označuje table
+        if (line[0] == '-')
+        {
+            table newTable(tempName, allColumns);
+            currentDB->tables.push_back(newTable);
+            currentTable = &currentDB->tables.back();
+        }
+        //. označuje columne
+        if (line[0] == '.')
+        {
+            column newColumn(tempName, columnType);
+            currentTable->columns.push_back(newColumn);
+            currentColumn = &currentTable->columns.back();
+        }
+        //, označuje rowe
+
+        if (line[0] == ',')
+        {
+            row newRow;
+            newRow.contentStr = tempName;
+
+            if (isInt and !isString)
+            {
+                newRow.contentInt = stoi(tempName);
+            }
+
+            else
+            {
+                newRow.contentInt = -1;
+            }
+
+            currentColumn->rows.push_back(newRow);
+
+            isInt = false;
+            isString = false;
+        }
+
+        tempName = "";
+        columnType = "";
+    }
 }
 
 // Funkcija ki preko parametrov ustvari novo tabelo (po insertanju)
@@ -633,17 +695,8 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
     string latestInsert = "";
     string rowContentStr;
     bool isInt = false;
-    vector<int> serialIndex;
     bool isSerial = false;
     bool isString = false;
-
-    for (int i = 0; i > tableInuse.columns.size(); i++)
-    {
-        if (tableInuse.columns[i].type == "serial")
-        {
-            serialIndex.push_back(i);
-        }
-    }
 
     vector<string> rowsStr;
 
