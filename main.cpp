@@ -123,7 +123,7 @@ void printTable(table &tableInUse);
 void alarm(string type);
 void debug(string message);
 void load(subp *lulek);
-bool save(subp* lulek);
+bool save(subp *lulek);
 int main()
 {
     subp lulek;
@@ -138,7 +138,8 @@ int main()
     bool alarmSprožen = false;
     bool savedLatest = true;
 
-    cout << "Do you want to load the database from file? (Y/n)" << endl<<":";
+    cout << "Do you want to load the database from file? (Y/n)" << endl
+         << ":";
     string loadChoice;
     getline(cin, loadChoice);
 
@@ -152,7 +153,7 @@ int main()
 
     else if (loadChoice == "n" or loadChoice == "N")
     {
-        cout << "ok"<<endl;
+        cout << "ok" << endl;
     }
 
     else
@@ -289,7 +290,6 @@ int main()
                     alarmSprožen = true;
                 }
             }
-
         }
         else if (newCommand.theCommand == "bogpokazi" or newCommand.theCommand == "print")
         {
@@ -327,8 +327,6 @@ int main()
                     alarmSprožen = true;
                 }
             }
-
-
 
             else if (newCommand.parameters.size() == 4 and newCommand.parameters[0] == "column")
             {
@@ -425,7 +423,7 @@ int main()
                     cout << lulek.databases[i].name << endl;
                     for (int a = 0; a < lulek.databases[i].tables.size(); a++)
                     {
-                        cout << "-" <<lulek.databases[i].tables[a].name;
+                        cout << "-" << lulek.databases[i].tables[a].name;
                     }
                 }
             }
@@ -453,12 +451,14 @@ int main()
                     tableFound = true;
                     tableIndex = i;
                 }
-                else{
+                else
+                {
                     alarm("table not found");
                 }
             }
 
-            if(newCommand.parameters.size() != 3){
+            if (newCommand.parameters.size() != 3)
+            {
                 alarm("syntax");
                 alarmSprožen = true;
             }
@@ -467,7 +467,98 @@ int main()
             if (!alarmSprožen)
             {
                 tableInUse = tableAfterInsertion(inputCommand, dbInUse.tables[tableIndex]);
+                savedLatest = false;
                 cout << "Insertion complete" << endl;
+            }
+        }
+
+        else if (newCommand.theCommand == "alter" or newCommand.theCommand == "bogspremeni")
+        {
+
+            debug("Prislo je v alter");
+            bool tableFound = false;
+            table *tableInUse;
+            int oldColumnsIndex;
+            
+            bool columnExists = false;
+
+            
+            // Iskanje tabele
+            for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
+            {
+                debug("Zacelo je preverjat table");
+                if (newCommand.parameters[0] == dbInUse.tables[i].name)
+                {
+                    tableFound = true;
+                    tableInUse = &(dbInUse.tables[i]);
+                    oldColumnsIndex = tableInUse->columns.size();
+                }
+            }
+
+            if (!tableFound)
+            {
+                alarm("table not found");
+                alarmSprožen = true;
+            }
+
+            if (newCommand.parameters[1] == "add" and !alarmSprožen)
+            {
+
+                vector<column> newColumns;
+                if (newCommand.parameters.size() > 3)
+                {
+                    alarm("syntax");
+                    alarmSprožen = true;
+                }
+
+                if (!alarmSprožen)
+                {
+                    for (int i = 0; i < newColumns.size() and !columnExists; i++)
+                    {
+                        for (int a = 0; a < tableInUse->columns.size(); a++)
+                        {
+                            if (newColumns[i].name == tableInUse->columns[a].name)
+                            {
+                                columnExists = true;
+                                alarm("column you tried to add already exists in table");
+                                alarmSprožen = true;
+                            }
+                        }
+                    }
+                }
+
+                if (!alarmSprožen)
+                {
+
+                    debug("Prišlo je v !alarmSprožen");
+                    newColumns = getColumns(inputCommand);
+
+                    // Dodajanje columnov
+                    for (int i = 0; i < newColumns.size(); i++)
+                    {
+                        tableInUse->columns.push_back(newColumns[i]);
+                    }
+
+                    debug("Columni so se dodali");
+
+                    // Dodajanje empty rowow
+
+                    for (int i = oldColumnsIndex; i < tableInUse->columns.size(); i++)
+                    {
+                        debug("Prišlo je v zanko 1");
+                        for (int a = 0; a < tableInUse->columns[0].rows.size(); a++)
+                        {
+                            debug("Prišlo je v zanko 2");
+                            row newRow;
+                            newRow.contentStr = "";
+                            tableInUse->columns[i].rows.push_back(newRow);
+                        }
+                    }
+
+                    savedLatest = false;
+
+                    cout << "Altering complete" << endl;
+                }
             }
         }
 
@@ -478,23 +569,27 @@ int main()
 
         else if (inputCommand == "amen" or inputCommand == "exit")
         {
-            if(!savedLatest){
-                cout<<"would you like to save? (Y/n)"<<endl<<":";
+            if (!savedLatest)
+            {
+                cout << "would you like to save? (Y/n)" << endl
+                     << ":";
                 getline(cin, loadChoice);
 
-                if(loadChoice == "" or loadChoice == "y" or loadChoice == "Y"){
+                if (loadChoice == "" or loadChoice == "y" or loadChoice == "Y")
+                {
                     savedLatest = save(&lulek);
-                    cout<<"okee gudbaj";
+                    cout << "okee gudbaj";
                 }
 
-                else if(loadChoice == "n" or loadChoice == "N"){
-                    cout<<"ok, gudbaj";
+                else if (loadChoice == "n" or loadChoice == "N")
+                {
+                    cout << "ok, gudbaj";
                 }
 
-                else{
-                    cout<<"Are u retarted? adijo.";
+                else
+                {
+                    cout << "Are u retarted? adijo.";
                 }
-                
             }
         }
 
@@ -739,6 +834,7 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
             i++;
         }
     }
+
 
     for (int i = 0; i < rowsStr.size(); i++)
     {
