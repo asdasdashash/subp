@@ -57,6 +57,7 @@ public:
             }
 
             parameters.push_back(parameter);
+            cout << "parameter: " << parameter << endl;
         }
     }
 };
@@ -403,6 +404,133 @@ int main()
                 }
             }
 
+            else if (newCommand.parameters.size() == 6 and newCommand.parameters[2] == "if")
+            {
+
+                // Ko boš dodajo 'and' in 'or' naredi tu zanko
+                bool firstTableReference = false;
+                bool tableFound = false;
+                bool columnFound;
+                bool isStr = false;
+
+                string operatorStr = newCommand.parameters[4];
+
+                string tableMentioned = newCommand.parameters[1];
+                string columnMentioned = newCommand.parameters[3];
+                string conditionStr = newCommand.parameters[5];
+                string realConditionStr;
+
+                enum
+                {
+                    intType,
+                    strType
+                } conditionType;
+
+                if (newCommand.parameters[5][0] == '"')
+                {
+                    conditionType = strType;
+                }
+
+                else
+                {
+                    conditionType = intType;
+                }
+
+                
+
+                for (int i = 1; i < (conditionStr.length() - 1); i++)
+                {
+                    realConditionStr += conditionStr[i];
+                }
+
+                int conditionInt;
+
+                for(int i = 0; i<realConditionStr.length(); i++){
+                    if(realConditionStr[i]<'0' and realConditionStr[i] > '9'){
+                        isStr = true;
+                    }
+                }
+
+                if(conditionType == intType and isStr){
+                    alarm("syntax");
+                    alarmSprožen = true;
+                }
+
+                table *tableInUse;
+                column *columnInUse;
+                vector<column> newColumns;
+
+                // iskanje tabla
+
+                for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
+                {
+                    if (tableMentioned == dbInUse.tables[i].name)
+                    {
+                        tableFound = true;
+                        tableInUse = &(dbInUse.tables[i]);
+                    }
+                }
+
+                if (!tableFound)
+                {
+                    alarm("table not found");
+                    alarmSprožen = true;
+                }
+
+                // Iskanje columna
+
+                if (!alarmSprožen)
+                {
+                    for (int i = 0; i < tableInUse->columns.size() and !columnFound; i++)
+                    {
+                        if (columnMentioned == tableInUse->columns[i].name)
+                        {
+                            columnFound = true;
+                            columnInUse = &(tableInUse->columns[i]);
+                        }
+                    }
+                }
+
+                if (!columnFound)
+                {
+                    alarm("column not found");
+                    alarmSprožen = true;
+                }
+
+                // preverjanje logike if casa
+                if (!alarmSprožen)
+                {
+                    if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionType == intType)
+                    {
+                        alarm("logical error, cannot compare non int column to int condition");
+                        alarmSprožen = true;
+                    }
+
+                    else if (columnInUse->type != "string" and conditionType == strType)
+                    {
+                        alarm("logical error, cannot compare non string column to string condition");
+                        alarmSprožen = true;
+                    }
+
+                    else if (columnInUse->type == "string" and operatorStr != "=")
+                    {
+                        alarm("logical error, cannot compare string with anything but =");
+                        alarmSprožen = true;
+                    }
+                }
+
+                if (!alarmSprožen)
+                {
+                    if(operatorStr == "="){
+                        for(int i = 0; i<columnInUse->rows.size(); i++){
+                            if()///////////////////////////////////////////////////////////////////////////////////////////
+                        }
+                    }
+                }
+
+                
+            }
+
             else
             {
                 alarm("syntax");
@@ -577,23 +705,19 @@ int main()
 
                 if (!alarmSprožen)
                 {
-                    
 
                     for (int i = 0; i < columnsToRemove.size(); i++)
                     {
-                        
+
                         for (int a = 0; a < tableInUse->columns.size(); a++)
                         {
 
                             if (columnsToRemove[i] == tableInUse->columns[a].name)
                             {
-                                
+
                                 tableInUse->columns.erase(tableInUse->columns.begin() + a);
-                                
                             }
                         }
-
-                        
                     }
 
                     savedLatest = false;
@@ -953,7 +1077,6 @@ vector<string> getColumnsAlterRm(string inputCommand)
                     alarmSprozen = true;
                     alarm("syntax error");
                 }
-
 
                 else if (!alarmSprozen and inputCommand[index] != ' ')
                 {
