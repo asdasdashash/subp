@@ -12,3 +12,17 @@
 ,1200
 ,1560
 ,100
+*mercator
+-izdelki
+.id;serial
+,1
+.naziv;string
+,jabolke
+.opis;string
+,hrana
+.kvantiteta;int
+,12
+.test;string
+,
+.test;int
+,

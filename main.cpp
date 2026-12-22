@@ -1,4 +1,4 @@
-// dodaj where (pogoj kdaj se izpiše vrstica) in se probaj polek NE ubit
+//Problem je da getcolumns probava dobit tip ampak ga parametri v rm nimajo tak da fixaj to dumbass
 
 #include <iostream>
 #include <vector>
@@ -12,6 +12,7 @@ class command
 public:
     string theCommand;
     vector<string> parameters;
+    vector<string> bracketParameters;
 
     command(string input)
     {
@@ -57,6 +58,8 @@ public:
 
             parameters.push_back(parameter);
         }
+
+        
     }
 };
 
@@ -503,14 +506,17 @@ int main()
             {
 
                 vector<column> newColumns;
-                if (newCommand.parameters.size() > 3)
+                if (newCommand.parameters.size() != 3)
                 {
                     alarm("syntax");
                     alarmSprožen = true;
                 }
 
+
+
                 if (!alarmSprožen)
                 {
+                    newColumns = getColumns(inputCommand);
                     for (int i = 0; i < newColumns.size() and !columnExists; i++)
                     {
                         for (int a = 0; a < tableInUse->columns.size(); a++)
@@ -528,7 +534,7 @@ int main()
                 if (!alarmSprožen)
                 {
 
-                    newColumns = getColumns(inputCommand);
+                    
 
                     // Dodajanje columnov
                     for (int i = 0; i < newColumns.size(); i++)
@@ -543,7 +549,6 @@ int main()
                     {
                         for (int a = 0; a < tableInUse->columns[0].rows.size(); a++)
                         {
-                            debug("Prišlo je v zanko 2");
                             row newRow;
                             newRow.contentStr = "";
                             tableInUse->columns[i].rows.push_back(newRow);
@@ -553,6 +558,34 @@ int main()
                     savedLatest = false;
 
                     cout << "Altering complete" << endl;
+                }
+            }
+
+            else if(newCommand.parameters[1] == "rm" and !alarmSprožen)
+            {
+                vector<column> columnsToRemove;
+                bool columnFound = false;
+
+                if(newCommand.parameters.size()!=3){
+                    alarm("syntax");
+                    alarmSprožen = true;    
+                }
+
+                if(!alarmSprožen){
+                    columnsToRemove = getColumns(inputCommand);
+
+                    cout<<"Prislo je do sem"<<endl;
+                    for(int i = 0; i<columnsToRemove.size(); i++){
+                        cout<<"i: "<<i<<endl;
+                        for(int a = 0; a<tableInUse->columns.size() && !columnFound; a++){
+                            if(columnsToRemove[i].name == tableInUse->columns[a].name){
+                                columnFound = true;
+                                tableInUse->columns.erase(tableInUse->columns.begin()+a);
+                                cout<<"Column "<<a<<"removed"<<endl;
+                            }
+                        }
+                        columnFound = false;
+                    }
                 }
             }
         }

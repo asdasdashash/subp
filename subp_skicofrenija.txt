@@ -1,3 +1,30 @@
+TODO:
+
+ -New features
+  login v userja
+  pravice userja
+  where iz sql (if)
+  naredi alter remove
+  update, delete
+  join
+  sortiranje tabel
+  
+ -Debugging/poboljšave
+  boljši serial (trenutno dela samo na prvem columne, ne moreta oba columna back to          back bit serial)
+  naredi da se lahko serial začne na kerem koli številu
+  boljšo savanje (ne vedno v isti file)
+
+
+
+
+
+
+
+print column (id, balance) from users
+alter users add (int a)
+
+
+
 
 ---DbName---
 
@@ -20,3 +47,13 @@ ImeTabele
 12-4 = 8/2 = 4
 12-5 = 7/2 = 3,5
  
+
+
+(serial a, int b, string c)
+
+(12, str)
+
+
+
+vector rowStr: {xSerx, 12, str}
+
