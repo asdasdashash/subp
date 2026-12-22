@@ -1,4 +1,4 @@
-//Problem je da getcolumns probava dobit tip ampak ga parametri v rm nimajo tak da fixaj to dumbass
+// Problem je da getcolumns probava dobit tip ampak ga parametri v rm nimajo tak da fixaj to dumbass
 
 #include <iostream>
 #include <vector>
@@ -58,8 +58,6 @@ public:
 
             parameters.push_back(parameter);
         }
-
-        
     }
 };
 
@@ -127,6 +125,8 @@ void alarm(string type);
 void debug(string message);
 void load(subp *lulek);
 bool save(subp *lulek);
+vector<string> getColumnsAlterRm(string inputCommand);
+
 int main()
 {
     subp lulek;
@@ -481,10 +481,9 @@ int main()
             bool tableFound = false;
             table *tableInUse;
             int oldColumnsIndex;
-            
+
             bool columnExists = false;
 
-            
             // Iskanje tabele
             for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
             {
@@ -512,8 +511,6 @@ int main()
                     alarmSprožen = true;
                 }
 
-
-
                 if (!alarmSprožen)
                 {
                     newColumns = getColumns(inputCommand);
@@ -534,14 +531,11 @@ int main()
                 if (!alarmSprožen)
                 {
 
-                    
-
                     // Dodajanje columnov
                     for (int i = 0; i < newColumns.size(); i++)
                     {
                         tableInUse->columns.push_back(newColumns[i]);
                     }
-
 
                     // Dodajanje empty rowow
 
@@ -561,31 +555,50 @@ int main()
                 }
             }
 
-            else if(newCommand.parameters[1] == "rm" and !alarmSprožen)
+            else if (newCommand.parameters[1] == "rm" and !alarmSprožen)
             {
-                vector<column> columnsToRemove;
+                vector<string> columnsToRemove;
                 bool columnFound = false;
 
-                if(newCommand.parameters.size()!=3){
+                if (newCommand.parameters.size() != 3)
+                {
                     alarm("syntax");
-                    alarmSprožen = true;    
+                    alarmSprožen = true;
                 }
 
-                if(!alarmSprožen){
-                    columnsToRemove = getColumns(inputCommand);
+                if (!alarmSprožen)
+                {
+                    columnsToRemove = getColumnsAlterRm(inputCommand);
+                    if (columnsToRemove.size() == 0)
+                    {
+                        alarmSprožen = true;
+                    }
+                }
 
-                    cout<<"Prislo je do sem"<<endl;
-                    for(int i = 0; i<columnsToRemove.size(); i++){
-                        cout<<"i: "<<i<<endl;
-                        for(int a = 0; a<tableInUse->columns.size() && !columnFound; a++){
-                            if(columnsToRemove[i].name == tableInUse->columns[a].name){
-                                columnFound = true;
-                                tableInUse->columns.erase(tableInUse->columns.begin()+a);
-                                cout<<"Column "<<a<<"removed"<<endl;
+                if (!alarmSprožen)
+                {
+                    
+
+                    for (int i = 0; i < columnsToRemove.size(); i++)
+                    {
+                        
+                        for (int a = 0; a < tableInUse->columns.size(); a++)
+                        {
+
+                            if (columnsToRemove[i] == tableInUse->columns[a].name)
+                            {
+                                
+                                tableInUse->columns.erase(tableInUse->columns.begin() + a);
+                                
                             }
                         }
-                        columnFound = false;
+
+                        
                     }
+
+                    savedLatest = false;
+
+                    cout << "Altering complete";
                 }
             }
         }
@@ -863,7 +876,6 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
         }
     }
 
-
     for (int i = 0; i < rowsStr.size(); i++)
     {
 
@@ -911,6 +923,62 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
     return tableInuse;
 }
 
+vector<string> getColumnsAlterRm(string inputCommand)
+{
+    vector<string> columnsToRm;
+    vector<string> emptyVector;
+    string columnToAdd = "";
+    bool alarmSprozen = false;
+
+    int index = 0;
+
+    if (!alarmSprozen)
+    {
+
+        while (inputCommand[index] != '(')
+        {
+            index++;
+        }
+
+        index++;
+
+        while (inputCommand[index] != '\0' and !alarmSprozen)
+        {
+
+            while (inputCommand[index] != ',' and !alarmSprozen and inputCommand[index] != ')')
+            {
+
+                if (inputCommand[index] == ' ' and inputCommand[index - 1] != ',')
+                {
+                    alarmSprozen = true;
+                    alarm("syntax error");
+                }
+
+
+                else if (!alarmSprozen and inputCommand[index] != ' ')
+                {
+                    columnToAdd += inputCommand[index];
+                }
+
+                index++;
+            }
+
+            columnsToRm.push_back(columnToAdd);
+            columnToAdd = "";
+            index++;
+        }
+    }
+
+    if (!alarmSprozen)
+    {
+        return columnsToRm;
+    }
+
+    else
+    {
+        return emptyVector;
+    }
+}
 vector<column> getColumns(string inputCommand)
 {
 
