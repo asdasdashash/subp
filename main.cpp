@@ -57,7 +57,6 @@ public:
             }
 
             parameters.push_back(parameter);
-            cout << "parameter: " << parameter << endl;
         }
     }
 };
@@ -142,8 +141,7 @@ int main()
     bool alarmSprožen = false;
     bool savedLatest = true;
 
-    cout << "Do you want to load the database from file? (Y/n)" << endl
-         << ":";
+    cout << "Do you want to load the database from file? (Y/n)" << endl;
     string loadChoice;
     getline(cin, loadChoice);
 
@@ -310,7 +308,7 @@ int main()
                 }
             }
 
-            else if (newCommand.parameters.size() > 1 && newCommand.parameters[0] == "table")
+            else if (newCommand.parameters.size() == 2 && newCommand.parameters[0] == "table")
             {
                 bool tabelaNajdena = false;
 
@@ -410,7 +408,7 @@ int main()
                 // Ko boš dodajo 'and' in 'or' naredi tu zanko
                 bool firstTableReference = false;
                 bool tableFound = false;
-                bool columnFound;
+                bool columnFound = false;
                 bool isStr = false;
 
                 string operatorStr = newCommand.parameters[4];
@@ -418,17 +416,19 @@ int main()
                 string tableMentioned = newCommand.parameters[1];
                 string columnMentioned = newCommand.parameters[3];
                 string conditionStr = newCommand.parameters[5];
-                string realConditionStr;
+                string realCondition;
 
                 enum
                 {
                     intType,
                     strType
                 } conditionType;
+                
 
                 if (newCommand.parameters[5][0] == '"')
                 {
                     conditionType = strType;
+                    cout<<"This shit happened";
                 }
 
                 else
@@ -436,28 +436,38 @@ int main()
                     conditionType = intType;
                 }
 
-                
-
-                for (int i = 1; i < (conditionStr.length() - 1); i++)
+                if (conditionType == strType)
                 {
-                    realConditionStr += conditionStr[i];
+                    for (int i = 1; i < (conditionStr.length() - 1); i++)
+                    {
+                        realCondition += conditionStr[i];
+                    }
+                }
+
+                else
+                {
+                    realCondition = conditionStr;
                 }
 
                 int conditionInt;
 
-                for(int i = 0; i<realConditionStr.length(); i++){
-                    if(realConditionStr[i]<'0' and realConditionStr[i] > '9'){
+                for (int i = 0; i < realCondition.length(); i++)
+                {
+                    if (realCondition[i] < '0' and realCondition[i] > '9')
+                    {
                         isStr = true;
                     }
                 }
 
-                if(conditionType == intType and isStr){
-                    alarm("syntax");
+                if ((conditionType == intType) and isStr)
+                {
+                    alarm("syntax blablabla");
                     alarmSprožen = true;
                 }
 
                 table *tableInUse;
                 column *columnInUse;
+                int columnIndex;
                 vector<column> newColumns;
 
                 // iskanje tabla
@@ -487,6 +497,7 @@ int main()
                         {
                             columnFound = true;
                             columnInUse = &(tableInUse->columns[i]);
+                            columnIndex = i;
                         }
                     }
                 }
@@ -506,9 +517,10 @@ int main()
                         alarmSprožen = true;
                     }
 
-                    else if (columnInUse->type != "string" and conditionType == strType)
+                    else if ((columnInUse->type != "string") and (conditionType == strType))
                     {
                         alarm("logical error, cannot compare non string column to string condition");
+
                         alarmSprožen = true;
                     }
 
@@ -519,16 +531,72 @@ int main()
                     }
                 }
 
-                if (!alarmSprožen)
+                if (conditionType == intType)
                 {
-                    if(operatorStr == "="){
-                        for(int i = 0; i<columnInUse->rows.size(); i++){
-                            if()///////////////////////////////////////////////////////////////////////////////////////////
-                        }
-                    }
+                    conditionInt = stoi(realCondition);
+
                 }
 
-                
+                if (!alarmSprožen)
+                {
+                    for(int a = 0; a<tableInUse->columns.size(); a++){
+                            column newColumn(tableInUse->columns[a].name, tableInUse->columns[a].type);
+                            newColumns.push_back(newColumn);
+                        }
+
+                    table newTable(tableMentioned, newColumns);
+
+                    if (conditionType == intType)
+                    {
+
+                        
+
+
+                        for (int i = 0; i < columnInUse->rows.size(); i++)
+                        {
+
+                            
+
+                            if (conditionInt == columnInUse->rows[i].contentInt)
+                            {
+                                
+                                for (int a = 0; a<columnIndex; a++){
+                                    row newRow;
+                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+                                    newTable.columns[a].rows.push_back(newRow);
+
+                                }
+
+                                row newRow;
+                                newRow.contentInt = columnInUse->rows[i].contentInt;
+                                newRow.contentStr = columnInUse->rows[i].contentStr;
+                                column newColumn(columnInUse->name, columnInUse->type);
+                                newTable.columns[columnIndex].rows.push_back(newRow);
+
+                                for(int a = columnIndex+1; a<tableInUse->columns.size(); a++){
+                                    row newRow;
+                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+                                    newTable.columns[a].rows.push_back(newRow);
+                                }
+
+                            }
+                        }
+                    }
+
+                    else if (conditionType == strType)
+                    {
+                        for (int i = 0; i < columnInUse->rows.size(); i++)
+                        {
+                        }
+                    }
+
+
+                    tableInUse = nullptr;
+                    columnInUse = nullptr;
+                    
+
+                    printTable(newTable);
+                }
             }
 
             else

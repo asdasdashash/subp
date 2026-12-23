@@ -4,14 +4,17 @@
 ,1
 ,2
 ,3
+,4
 .username;string
 ,lulek123
 ,lul123
 ,nigger123
+,nigerito12
 .balance;int
 ,1200
 ,1560
 ,100
+,1200
 *mercator
 -izdelki
 .id;serial
