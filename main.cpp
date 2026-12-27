@@ -126,6 +126,8 @@ void debug(string message);
 void load(subp *lulek);
 bool save(subp *lulek);
 vector<string> getColumnsAlterRm(string inputCommand);
+table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, int conditionInt, string conditionStr, int columnIndex, string opratorStr);
+table ifStatementMakeTable(table *tableInUse, column *columnInUse, table newTable, int columnIndex, int i);
 
 int main()
 {
@@ -291,317 +293,6 @@ int main()
                     alarm("database not found");
                     alarmSprožen = true;
                 }
-            }
-        }
-        else if (newCommand.theCommand == "bogpokazi" or newCommand.theCommand == "print")
-        {
-            if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
-            {
-                cout << endl
-                     << "---" << dbInUse.name << "---" << endl
-                     << endl;
-
-                // Za vsak table ki je v bazi
-                for (int i = 0; i < dbInUse.tables.size(); i++)
-                {
-                    printTable(dbInUse.tables[i]);
-                }
-            }
-
-            else if (newCommand.parameters.size() == 2 && newCommand.parameters[0] == "table")
-            {
-                bool tabelaNajdena = false;
-
-                // Iscemo tabelo z tem imenom
-                for (int i = 0; i < dbInUse.tables.size(); i++)
-                {
-                    if (dbInUse.tables[i].name == newCommand.parameters[1])
-                    {
-                        printTable(dbInUse.tables[i]);
-                        tabelaNajdena = true;
-                        break;
-                    }
-                }
-
-                if (tabelaNajdena == false)
-                {
-                    alarm("tabela ne obstaja");
-                    alarmSprožen = true;
-                }
-            }
-
-            else if (newCommand.parameters.size() == 4 and newCommand.parameters[0] == "column")
-            {
-                vector<string> columnsToShow;
-                vector<column> newTableColumns;
-                string columnToShow = "";
-
-                bool tableFound = false;
-                bool columnFound = false;
-                table *currentTable;
-
-                for (int i = 0; i < dbInUse.tables.size() and !tableFound; i++)
-                {
-                    if (newCommand.parameters[3] == dbInUse.tables[i].name)
-                    {
-                        tableFound = true;
-                        currentTable = &dbInUse.tables[i];
-                    }
-                }
-
-                if (tableFound)
-                {
-
-                    // Dajanje columnov ki jih hoče uporabnik v vector
-                    for (int i = 1; i < newCommand.parameters[1].length(); i++)
-                    {
-
-                        if (newCommand.parameters[1][i] == ',' or newCommand.parameters[1][i] == ')')
-                        {
-                            if (newCommand.parameters[1][i] == ',')
-                            {
-                                i++;
-                            }
-                            columnsToShow.push_back(columnToShow);
-                            columnToShow = "";
-                        }
-
-                        else
-                        {
-                            columnToShow += newCommand.parameters[1][i];
-                        }
-                    }
-
-                    for (int i = 0; i < columnsToShow.size() and !alarmSprožen; i++)
-                    {
-                        for (int a = 0; a < currentTable->columns.size() && !columnFound; a++)
-                        {
-
-                            if (columnsToShow[i] == currentTable->columns[a].name)
-                            {
-                                columnFound = true;
-                                newTableColumns.push_back(currentTable->columns[a]);
-                            }
-                        }
-
-                        if (!columnFound)
-                        {
-                            alarm("Column not found in table");
-                            alarmSprožen = true;
-                        }
-
-                        columnFound = false;
-                    }
-
-                    if (!alarmSprožen)
-                    {
-                        table newTable(currentTable->name, newTableColumns);
-                        printTable(newTable);
-                        savedLatest = false;
-                    }
-                }
-            }
-
-            else if (newCommand.parameters.size() == 6 and newCommand.parameters[2] == "if")
-            {
-
-                // Ko boš dodajo 'and' in 'or' naredi tu zanko
-                bool firstTableReference = false;
-                bool tableFound = false;
-                bool columnFound = false;
-                bool isStr = false;
-
-                string operatorStr = newCommand.parameters[4];
-
-                string tableMentioned = newCommand.parameters[1];
-                string columnMentioned = newCommand.parameters[3];
-                string conditionStr = newCommand.parameters[5];
-                string realCondition;
-
-                enum
-                {
-                    intType,
-                    strType
-                } conditionType;
-                
-
-                if (newCommand.parameters[5][0] == '"')
-                {
-                    conditionType = strType;
-                    cout<<"This shit happened";
-                }
-
-                else
-                {
-                    conditionType = intType;
-                }
-
-                if (conditionType == strType)
-                {
-                    for (int i = 1; i < (conditionStr.length() - 1); i++)
-                    {
-                        realCondition += conditionStr[i];
-                    }
-                }
-
-                else
-                {
-                    realCondition = conditionStr;
-                }
-
-                int conditionInt;
-
-                for (int i = 0; i < realCondition.length(); i++)
-                {
-                    if (realCondition[i] < '0' and realCondition[i] > '9')
-                    {
-                        isStr = true;
-                    }
-                }
-
-                if ((conditionType == intType) and isStr)
-                {
-                    alarm("syntax blablabla");
-                    alarmSprožen = true;
-                }
-
-                table *tableInUse;
-                column *columnInUse;
-                int columnIndex;
-                vector<column> newColumns;
-
-                // iskanje tabla
-
-                for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
-                {
-                    if (tableMentioned == dbInUse.tables[i].name)
-                    {
-                        tableFound = true;
-                        tableInUse = &(dbInUse.tables[i]);
-                    }
-                }
-
-                if (!tableFound)
-                {
-                    alarm("table not found");
-                    alarmSprožen = true;
-                }
-
-                // Iskanje columna
-
-                if (!alarmSprožen)
-                {
-                    for (int i = 0; i < tableInUse->columns.size() and !columnFound; i++)
-                    {
-                        if (columnMentioned == tableInUse->columns[i].name)
-                        {
-                            columnFound = true;
-                            columnInUse = &(tableInUse->columns[i]);
-                            columnIndex = i;
-                        }
-                    }
-                }
-
-                if (!columnFound)
-                {
-                    alarm("column not found");
-                    alarmSprožen = true;
-                }
-
-                // preverjanje logike if casa
-                if (!alarmSprožen)
-                {
-                    if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionType == intType)
-                    {
-                        alarm("logical error, cannot compare non int column to int condition");
-                        alarmSprožen = true;
-                    }
-
-                    else if ((columnInUse->type != "string") and (conditionType == strType))
-                    {
-                        alarm("logical error, cannot compare non string column to string condition");
-
-                        alarmSprožen = true;
-                    }
-
-                    else if (columnInUse->type == "string" and operatorStr != "=")
-                    {
-                        alarm("logical error, cannot compare string with anything but =");
-                        alarmSprožen = true;
-                    }
-                }
-
-                if (conditionType == intType)
-                {
-                    conditionInt = stoi(realCondition);
-
-                }
-
-                if (!alarmSprožen)
-                {
-                    for(int a = 0; a<tableInUse->columns.size(); a++){
-                            column newColumn(tableInUse->columns[a].name, tableInUse->columns[a].type);
-                            newColumns.push_back(newColumn);
-                        }
-
-                    table newTable(tableMentioned, newColumns);
-
-                    if (conditionType == intType)
-                    {
-
-                        
-
-
-                        for (int i = 0; i < columnInUse->rows.size(); i++)
-                        {
-
-                            
-
-                            if (conditionInt == columnInUse->rows[i].contentInt)
-                            {
-                                
-                                for (int a = 0; a<columnIndex; a++){
-                                    row newRow;
-                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
-                                    newTable.columns[a].rows.push_back(newRow);
-
-                                }
-
-                                row newRow;
-                                newRow.contentInt = columnInUse->rows[i].contentInt;
-                                newRow.contentStr = columnInUse->rows[i].contentStr;
-                                column newColumn(columnInUse->name, columnInUse->type);
-                                newTable.columns[columnIndex].rows.push_back(newRow);
-
-                                for(int a = columnIndex+1; a<tableInUse->columns.size(); a++){
-                                    row newRow;
-                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
-                                    newTable.columns[a].rows.push_back(newRow);
-                                }
-
-                            }
-                        }
-                    }
-
-                    else if (conditionType == strType)
-                    {
-                        for (int i = 0; i < columnInUse->rows.size(); i++)
-                        {
-                        }
-                    }
-
-
-                    tableInUse = nullptr;
-                    columnInUse = nullptr;
-                    
-
-                    printTable(newTable);
-                }
-            }
-
-            else
-            {
-                alarm("syntax");
             }
         }
 
@@ -826,6 +517,259 @@ int main()
             }
         }
 
+        else if (newCommand.theCommand == "bogpokazi" or newCommand.theCommand == "print")
+        {
+            if (newCommand.parameters.size() > 0 && newCommand.parameters[0] == "db")
+            {
+                cout << endl
+                     << "---" << dbInUse.name << "---" << endl
+                     << endl;
+
+                // Za vsak table ki je v bazi
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    printTable(dbInUse.tables[i]);
+                }
+            }
+
+            else if (newCommand.parameters.size() == 2 && newCommand.parameters[0] == "table")
+            {
+                bool tabelaNajdena = false;
+
+                // Iscemo tabelo z tem imenom
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    if (dbInUse.tables[i].name == newCommand.parameters[1])
+                    {
+                        printTable(dbInUse.tables[i]);
+                        tabelaNajdena = true;
+                        break;
+                    }
+                }
+
+                if (tabelaNajdena == false)
+                {
+                    alarm("tabela ne obstaja");
+                    alarmSprožen = true;
+                }
+            }
+
+            else if (newCommand.parameters.size() == 4 and newCommand.parameters[0] == "column")
+            {
+                vector<string> columnsToShow;
+                vector<column> newTableColumns;
+                string columnToShow = "";
+
+                bool tableFound = false;
+                bool columnFound = false;
+                table *currentTable;
+
+                for (int i = 0; i < dbInUse.tables.size() and !tableFound; i++)
+                {
+                    if (newCommand.parameters[3] == dbInUse.tables[i].name)
+                    {
+                        tableFound = true;
+                        currentTable = &dbInUse.tables[i];
+                    }
+                }
+
+                if (tableFound)
+                {
+
+                    // Dajanje columnov ki jih hoče uporabnik v vector
+                    for (int i = 1; i < newCommand.parameters[1].length(); i++)
+                    {
+
+                        if (newCommand.parameters[1][i] == ',' or newCommand.parameters[1][i] == ')')
+                        {
+                            if (newCommand.parameters[1][i] == ',')
+                            {
+                                i++;
+                            }
+                            columnsToShow.push_back(columnToShow);
+                            columnToShow = "";
+                        }
+
+                        else
+                        {
+                            columnToShow += newCommand.parameters[1][i];
+                        }
+                    }
+
+                    for (int i = 0; i < columnsToShow.size() and !alarmSprožen; i++)
+                    {
+                        for (int a = 0; a < currentTable->columns.size() && !columnFound; a++)
+                        {
+
+                            if (columnsToShow[i] == currentTable->columns[a].name)
+                            {
+                                columnFound = true;
+                                newTableColumns.push_back(currentTable->columns[a]);
+                            }
+                        }
+
+                        if (!columnFound)
+                        {
+                            alarm("Column not found in table");
+                            alarmSprožen = true;
+                        }
+
+                        columnFound = false;
+                    }
+
+                    if (!alarmSprožen)
+                    {
+                        table newTable(currentTable->name, newTableColumns);
+                        printTable(newTable);
+                        savedLatest = false;
+                    }
+                }
+            }
+
+            else if (newCommand.parameters.size() == 6 and newCommand.parameters[2] == "if")
+            {
+
+                // Ko boš dodajo 'and' in 'or' naredi tu zanko
+                bool firstTableReference = false;
+                bool tableFound = false;
+                bool columnFound = false;
+                bool isStr = false;
+
+                string operatorStr = newCommand.parameters[4];
+
+                string tableMentioned = newCommand.parameters[1];
+                string columnMentioned = newCommand.parameters[3];
+                string conditionStr = newCommand.parameters[5];
+                string realCondition;
+
+                string conditionType;
+
+                if (newCommand.parameters[5][0] == '"')
+                {
+                    conditionType = "strType";
+                }
+
+                else
+                {
+                    conditionType = "intType";
+                }
+
+                if (conditionType == "strType")
+                {
+                    for (int i = 1; i < (conditionStr.length() - 1); i++)
+                    {
+                        realCondition += conditionStr[i];
+                    }
+                }
+
+                else
+                {
+                    realCondition = conditionStr;
+                }
+
+                int conditionInt;
+
+                for (int i = 0; i < realCondition.length() and !isStr; i++)
+                {
+                    if (realCondition[i] < '0' and realCondition[i] > '9')
+                    {
+                        isStr = true;
+                    }
+                }
+
+                if ((conditionType == "intType") and isStr)
+                {
+                    alarm("syntax blablabla");
+                    alarmSprožen = true;
+                }
+
+                table *tableInUse;
+                column *columnInUse;
+                int columnIndex;
+
+                // iskanje tabla
+
+                for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
+                {
+                    if (tableMentioned == dbInUse.tables[i].name)
+                    {
+                        tableFound = true;
+                        tableInUse = &(dbInUse.tables[i]);
+                    }
+                }
+
+                if (!tableFound)
+                {
+                    alarm("table not found");
+                    alarmSprožen = true;
+                }
+
+                // Iskanje columna
+
+                if (!alarmSprožen)
+                {
+                    for (int i = 0; i < tableInUse->columns.size() and !columnFound; i++)
+                    {
+                        if (columnMentioned == tableInUse->columns[i].name)
+                        {
+                            columnFound = true;
+                            columnInUse = &(tableInUse->columns[i]);
+                            columnIndex = i;
+                        }
+                    }
+                }
+
+                if (!columnFound)
+                {
+                    alarm("column not found");
+                    alarmSprožen = true;
+                }
+
+                // preverjanje logike if casa
+                if (!alarmSprožen)
+                {
+                    if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionType == "intType")
+                    {
+                        alarm("logical error, cannot compare non int column to int condition (you probably forgor the narekovaj)");
+                        alarmSprožen = true;
+                    }
+
+                    else if ((columnInUse->type != "string") and (conditionType == "strType"))
+                    {
+                        alarm("logical error, cannot compare non string column to string condition");
+
+                        alarmSprožen = true;
+                    }
+
+                    else if (columnInUse->type == "string" and operatorStr != "=" and operatorStr != "!=")
+                    {
+                        alarm("logical error, cannot compare string with anything but =");
+                        alarmSprožen = true;
+                    }
+                }
+
+                if (!alarmSprožen)
+                {
+                    if (conditionType == "intType")
+                    {
+                        conditionInt = stoi(realCondition);
+                    }
+
+                    table newTable = printIf(tableInUse, tableMentioned, conditionType, columnInUse, conditionInt, realCondition, columnIndex, operatorStr);
+
+                    tableInUse = nullptr;
+                    columnInUse = nullptr;
+
+                    printTable(newTable);
+                }
+            }
+
+            else
+            {
+                alarm("syntax");
+            }
+        }
+
         else
         {
             alarm("sytnax");
@@ -833,6 +777,147 @@ int main()
 
         alarmSprožen = false;
     }
+}
+
+table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, int conditionInt, string conditionStr, int columnIndex, string operatorStr)
+{
+
+    vector<column> newColumns;
+
+    for (int a = 0; a < tableInUse->columns.size(); a++)
+    {
+        column newColumn(tableInUse->columns[a].name, tableInUse->columns[a].type);
+        newColumns.push_back(newColumn);
+    }
+
+    table newTable(tableMentioned, newColumns);
+
+    if (conditionType == "intType")
+    {
+
+        if (operatorStr == "=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt == conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "<")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt < conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == ">")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt > conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "<=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt <= conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == ">=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt >= conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "!=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt != conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else
+        {
+            cout << "Operator unknown" << endl;
+        }
+    }
+
+    else if (conditionType == "strType")
+    {
+        if (operatorStr == "=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentStr == conditionStr)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        if (operatorStr == "!=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentStr != conditionStr)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+    }
+    return newTable;
+}
+
+table ifStatementMakeTable(table *tableInUse, column *columnInUse, table newTable, int columnIndex, int i)
+{
+
+    for (int a = 0; a < columnIndex; a++)
+    {
+        row newRow;
+        newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+        newTable.columns[a].rows.push_back(newRow);
+    }
+
+    row newRow;
+    newRow.contentInt = columnInUse->rows[i].contentInt;
+    newRow.contentStr = columnInUse->rows[i].contentStr;
+    column newColumn(columnInUse->name, columnInUse->type);
+    newTable.columns[columnIndex].rows.push_back(newRow);
+
+    for (int a = columnIndex + 1; a < tableInUse->columns.size(); a++)
+    {
+        row newRow;
+        newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+        newTable.columns[a].rows.push_back(newRow);
+    }
+
+    return newTable;
 }
 
 // error notification
@@ -1243,6 +1328,7 @@ vector<column> getColumns(string inputCommand)
 
 void printTable(table &tableInUse)
 {
+    cout << endl;
     cout << "-" << tableInUse.name << "-" << endl;
 
     int sizeOfColumns = tableInUse.columns.size();
