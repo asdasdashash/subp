@@ -671,7 +671,7 @@ int main()
 
                 for (int i = 0; i < realCondition.length() and !isStr; i++)
                 {
-                    if (realCondition[i] < '0' and realCondition[i] > '9')
+                    if (realCondition[i] < '0' or realCondition[i] > '9')
                     {
                         isStr = true;
                     }
