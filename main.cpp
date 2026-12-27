@@ -126,6 +126,8 @@ void debug(string message);
 void load(subp *lulek);
 bool save(subp *lulek);
 vector<string> getColumnsAlterRm(string inputCommand);
+table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, int conditionInt, string conditionStr, int columnIndex, string operatorStr);
+table ifStatementMakeTable(table *tableInUse, column *columnInUse, table newTable, int columnIndex, int i);
 
 int main()
 {
@@ -419,24 +421,19 @@ int main()
                 string conditionStr = newCommand.parameters[5];
                 string realCondition;
 
-                enum
-                {
-                    intType,
-                    strType
-                } conditionType;
+                string conditionType;
 
                 if (newCommand.parameters[5][0] == '"')
                 {
-                    conditionType = strType;
-                    cout << "This shit happened";
+                    conditionType = "strType";
                 }
 
                 else
                 {
-                    conditionType = intType;
+                    conditionType = "intType";
                 }
 
-                if (conditionType == strType)
+                if (conditionType == "strType")
                 {
                     for (int i = 1; i < (conditionStr.length() - 1); i++)
                     {
@@ -451,15 +448,15 @@ int main()
 
                 int conditionInt;
 
-                for (int i = 0; i < realCondition.length(); i++)
+                for (int i = 0; i < realCondition.length() and !isStr; i++)
                 {
-                    if (realCondition[i] < '0' and realCondition[i] > '9')
+                    if (realCondition[i] < '0' or realCondition[i] > '9')
                     {
                         isStr = true;
                     }
                 }
 
-                if ((conditionType == intType) and isStr)
+                if ((conditionType == "intType") and isStr)
                 {
                     alarm("syntax blablabla");
                     alarmSprožen = true;
@@ -468,7 +465,6 @@ int main()
                 table *tableInUse;
                 column *columnInUse;
                 int columnIndex;
-                vector<column> newColumns;
 
                 // iskanje tabla
 
@@ -511,80 +507,34 @@ int main()
                 // preverjanje logike if casa
                 if (!alarmSprožen)
                 {
-                    if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionType == intType)
+                    if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionType == "intType")
                     {
-                        alarm("logical error, cannot compare non int column to int condition");
+                        alarm("logical error, cannot compare non int column to int condition (you probably forgor the narekovaj)");
                         alarmSprožen = true;
                     }
 
-                    else if ((columnInUse->type != "string") and (conditionType == strType))
+                    else if ((columnInUse->type != "string") and (conditionType == "strType"))
                     {
                         alarm("logical error, cannot compare non string column to string condition");
 
                         alarmSprožen = true;
                     }
 
-                    else if (columnInUse->type == "string" and operatorStr != "=")
+                    else if (columnInUse->type == "string" and operatorStr != "=" and operatorStr != "!=")
                     {
                         alarm("logical error, cannot compare string with anything but =");
                         alarmSprožen = true;
                     }
                 }
 
-                if (conditionType == intType)
-                {
-                    conditionInt = stoi(realCondition);
-                }
-
                 if (!alarmSprožen)
                 {
-                    for (int a = 0; a < tableInUse->columns.size(); a++)
+                    if (conditionType == "intType")
                     {
-                        column newColumn(tableInUse->columns[a].name, tableInUse->columns[a].type);
-                        newColumns.push_back(newColumn);
+                        conditionInt = stoi(realCondition);
                     }
 
-                    table newTable(tableMentioned, newColumns);
-
-                    if (conditionType == intType)
-                    {
-
-                        for (int i = 0; i < columnInUse->rows.size(); i++)
-                        {
-
-                            if (conditionInt == columnInUse->rows[i].contentInt)
-                            {
-
-                                for (int a = 0; a < columnIndex; a++)
-                                {
-                                    row newRow;
-                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
-                                    newTable.columns[a].rows.push_back(newRow);
-                                }
-
-                                row newRow;
-                                newRow.contentInt = columnInUse->rows[i].contentInt;
-                                newRow.contentStr = columnInUse->rows[i].contentStr;
-
-                                column newColumn(columnInUse->name, columnInUse->type);
-                                newTable.columns[columnIndex].rows.push_back(newRow);
-
-                                for (int a = columnIndex + 1; a < tableInUse->columns.size(); a++)
-                                {
-                                    row newRow;
-                                    newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
-                                    newTable.columns[a].rows.push_back(newRow);
-                                }
-                            }
-                        }
-                    }
-
-                    else if (conditionType == strType)
-                    {
-                        for (int i = 0; i < columnInUse->rows.size(); i++)
-                        {
-                        }
-                    }
+                    table newTable = printIf(tableInUse, tableMentioned, conditionType, columnInUse, conditionInt, realCondition, columnIndex, operatorStr);
 
                     tableInUse = nullptr;
                     columnInUse = nullptr;
@@ -646,7 +596,8 @@ int main()
                 }
             }
 
-            if(!tableFound){
+            if (!tableFound)
+            {
                 alarm("table not found");
                 alarmSprožen = true;
             }
@@ -824,7 +775,6 @@ int main()
         else if (newCommand.theCommand == "delete" and newCommand.parameters.size() >= 1)
         {
 
-
             if (newCommand.parameters[0] == "db")
             {
                 bool dbDeleted = false;
@@ -837,10 +787,10 @@ int main()
                     cout << "Database deleted" << endl;
                 }
 
-                if(dbDeleted){
+                if (dbDeleted)
+                {
                     lulek.dbInUseId = 0;
                     lulek.dbInUseName = "";
-
                 }
 
                 else
@@ -921,11 +871,10 @@ int main()
                         cout << "Table " << newCommand.parameters[1] << " removed" << endl;
                     }
                 }
-
-                
             }
 
-            if(!alarmSprožen){
+            if (!alarmSprožen)
+            {
                 savedLatest = false;
             }
         }
@@ -989,6 +938,146 @@ bool save(subp *lulek)
 
     cout << "saved" << endl;
     return true;
+}
+table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, int conditionInt, string conditionStr, int columnIndex, string operatorStr)
+{
+
+    vector<column> newColumns;
+
+    for (int a = 0; a < tableInUse->columns.size(); a++)
+    {
+        column newColumn(tableInUse->columns[a].name, tableInUse->columns[a].type);
+        newColumns.push_back(newColumn);
+    }
+
+    table newTable(tableMentioned, newColumns);
+
+    if (conditionType == "intType")
+    {
+
+        if (operatorStr == "=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt == conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "<")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt < conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == ">")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt > conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "<=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt <= conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == ">=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt >= conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else if (operatorStr == "!=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentInt != conditionInt)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        else
+        {
+            cout << "Operator unknown" << endl;
+        }
+    }
+
+    else if (conditionType == "strType")
+    {
+        if (operatorStr == "=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentStr == conditionStr)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+
+        if (operatorStr == "!=")
+        {
+            for (int i = 0; i < columnInUse->rows.size(); i++)
+            {
+                if (columnInUse->rows[i].contentStr != conditionStr)
+                {
+                    newTable = ifStatementMakeTable(tableInUse, columnInUse, newTable, columnIndex, i);
+                }
+            }
+        }
+    }
+    return newTable;
+}
+
+table ifStatementMakeTable(table *tableInUse, column *columnInUse, table newTable, int columnIndex, int i)
+{
+
+    for (int a = 0; a < columnIndex; a++)
+    {
+        row newRow;
+        newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+        newTable.columns[a].rows.push_back(newRow);
+    }
+
+    row newRow;
+    newRow.contentInt = columnInUse->rows[i].contentInt;
+    newRow.contentStr = columnInUse->rows[i].contentStr;
+    column newColumn(columnInUse->name, columnInUse->type);
+    newTable.columns[columnIndex].rows.push_back(newRow);
+
+    for (int a = columnIndex + 1; a < tableInUse->columns.size(); a++)
+    {
+        row newRow;
+        newRow.contentStr = tableInUse->columns[a].rows[i].contentStr;
+        newTable.columns[a].rows.push_back(newRow);
+    }
+
+    return newTable;
 }
 
 void load(subp *lulek)
