@@ -3,7 +3,6 @@ TODO:
  -New features
   login v userja
   pravice userja
-  edit, delete
   join
   sortiranje tabel
   novi type (file)

@@ -15,6 +15,15 @@
 ,1560
 ,100
 ,1200
+-games
+.id;serial
+,1
+,2
+,3
+.name;string
+,mines
+,balloon
+,cards
 *mercator
 -izdelki
 .id;serial
