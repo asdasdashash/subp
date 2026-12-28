@@ -7,21 +7,21 @@ TODO:
   sortiranje tabel
   novi type (file)
   novi type (passwd)
+  naredi header file
+  dodaj primary in foreign key
   
  -Debugging/poboljšave
   boljši serial (trenutno dela samo na prvem columne, ne moreta oba columna back to back bit serial)
-  naredi da se lahko serial začne na kerem koli številu
   boljšo savanje (ne vedno v isti file)
   and in or operacije v if stavku
 
 
-
-  print table users if id = 2
-  print table users if username = "lulek123"
   
 
 
-
+serialconfig nekaj from nekaj
+start at?
+increase by?
 
 //User manual
 
@@ -45,7 +45,18 @@ create table *ime_tabele* (*tip* *ime_columna*, *tip2* *ime_columna2*)
 
 1.5 If usage
 print table *ime_tabele* if *ime_columna* *operator* *input_za_preverjanje*
-*Če primerjaš string columne moraš nujno uporabiti narekovaj*
+(Če primerjaš string columne moraš nujno uporabiti narekovaj)
+
+1.6 serialconfig
+serialconfig *ime_columna* from *ime_tabele*
+(trenutno deluje samo če ni bilo na columnu še nobenega inserta)
+
+1.7 delete
+delete db //izbriše celi db
+delete table *ime tabele* //izbriše table v dbju
+
+1.8 sw
+sw *ime_db*
 
 
 2. Data types
