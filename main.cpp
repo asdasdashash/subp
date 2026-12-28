@@ -75,6 +75,9 @@ public:
     string type;
     vector<row> rows;
 
+    int serialStart = 1;
+    int serialIncrease = 1;
+
     column(string nameIn, string typeIn)
     {
         name = nameIn;
@@ -128,6 +131,7 @@ bool save(subp *lulek);
 vector<string> getColumnsAlterRm(string inputCommand);
 table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, int conditionInt, string conditionStr, int columnIndex, string operatorStr);
 table ifStatementMakeTable(table *tableInUse, column *columnInUse, table newTable, int columnIndex, int i);
+void serialConfig(table *newTable);
 
 int main()
 {
@@ -196,6 +200,7 @@ int main()
 
             else if (newCommand.parameters[0] == "table")
             {
+                bool includesSerial = false;
                 if (dbInUse.name == "none")
                 {
                     alarm("no db in use");
@@ -240,8 +245,34 @@ int main()
                         }
                     }
 
-                    if (!alarmSprožen)
+                    if (newTable.columns[0].type == "serial")
                     {
+                        includesSerial = true;
+                    }
+
+                    if (!alarmSprožen and includesSerial)
+                    {
+                        string serialChoice;
+
+                        cout << "Do you want to costumuse serial? y/N" << endl;
+                        getline(cin, serialChoice);
+
+                        if (serialChoice == "n" or serialChoice == "N" or serialChoice == "")
+                        {
+                            cout << "Okay, serial can be costumised with serialconfig before the first insertion." << endl;
+                        }
+
+                        else if (serialChoice == "y" or serialChoice == "Y")
+                        {
+                            cout << endl;
+                            serialConfig(&newTable);
+                        }
+
+                        else
+                        {
+                            cout << "u retarded" << endl;
+                        }
+
                         dbInUse.tables.push_back(newTable);
 
                         cout << "created table: " << newTable.name << endl;
@@ -878,6 +909,66 @@ int main()
                 savedLatest = false;
             }
         }
+
+        else if (newCommand.theCommand == "serialconfig" and newCommand.parameters.size() == 3)
+        {
+            column *columnInUse;
+            table *tableInUse;
+            bool tableFound = false;
+            bool columnFound = false;
+            for (int i = 0; i < dbInUse.tables.size() and !tableFound; i++)
+            {
+
+                if (dbInUse.tables[i].name == newCommand.parameters[2])
+                {
+                    tableFound = true;
+                    tableInUse = &dbInUse.tables[i];
+                }
+            }
+
+            if (!tableFound)
+            {
+                alarm("table not found");
+                alarmSprožen = true;
+            }
+
+            if (!alarmSprožen)
+            {
+                for (int i = 0; i < tableInUse->columns.size() and !columnFound; i++)
+                {
+                    if (tableInUse->columns[i].name == newCommand.parameters[0])
+                    {
+                        columnFound = true;
+                        columnInUse = &tableInUse->columns[i];
+                    }
+                }
+
+                if (!columnFound)
+                {
+                    alarm("column not found");
+                    alarmSprožen = true;
+                }
+            }
+
+            if (!alarmSprožen)
+            {
+                if (columnInUse->rows.size() == 0)
+                {
+                    serialConfig(tableInUse);
+                    cout << "serial config successful" << endl;
+                }
+
+                else{
+                    alarm("cannot use serialconfig if column not empty");
+                    alarmSprožen = true;
+                }
+            }
+        }
+
+        else if (newCommand.theCommand == "")
+        {
+            cout << " -_-" << endl;
+        }
         else
         {
             alarm("sytnax");
@@ -886,6 +977,40 @@ int main()
     }
 }
 
+void serialConfig(table *newTable)
+{
+    bool alarmSprožen = false;
+
+    int serialStart;
+    int serialIncrease;
+
+    cout << "Serial start at: ";
+    cin >> serialStart;
+
+    if (serialStart < 0 or serialStart > 10000000)
+    {
+        alarm("invalid input, serial start range is 0-10000000");
+        alarmSprožen = true;
+    }
+
+    if (!alarmSprožen)
+    {
+        cout << "Serial increase by: ";
+        cin >> serialIncrease;
+
+        if (serialIncrease > 10000000)
+        {
+            alarm("invalid input, serial increase range is 0-10000000");
+            alarmSprožen = true;
+        }
+    }
+
+    if (!alarmSprožen)
+    {
+        newTable->columns[0].serialStart = serialStart;
+        newTable->columns[0].serialIncrease = serialIncrease;
+    }
+}
 // error notification
 void alarm(string type)
 {
@@ -1290,10 +1415,22 @@ table tableAfterInsertion(string inputCommand, table &tableInuse)
             if (rowsStr[i] == "xSerx")
             {
                 row newRow;
-                newRow.contentInt = tableInuse.columns[i].rows.size() + 1;
-                newRow.contentStr = to_string(newRow.contentInt);
+
+                if (tableInuse.columns[i].rows.size() == 0)
+                {
+                    newRow.contentInt = tableInuse.columns[i].serialStart;
+                    newRow.contentStr = to_string(newRow.contentInt);
+                }
+
+                else
+                {
+                    newRow.contentInt = tableInuse.columns[i].rows[tableInuse.columns[i].rows.size() - 1].contentInt + tableInuse.columns[i].serialIncrease;
+                    newRow.contentStr = to_string(newRow.contentInt);
+                }
+
                 tableInuse.columns[i].rows.push_back(newRow);
             }
+
             else
             {
                 row newRow;
