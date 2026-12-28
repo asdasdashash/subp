@@ -273,6 +273,10 @@ int main()
                             cout << "u retarded" << endl;
                         }
 
+
+                    }
+
+                    if(!alarmSprožen){
                         dbInUse.tables.push_back(newTable);
 
                         cout << "created table: " << newTable.name << endl;
