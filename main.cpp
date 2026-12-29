@@ -469,236 +469,153 @@ int main()
 
             else if (newCommand.parameters.size() == 4 and newCommand.parameters[2] == "if")
             {
-
-                // Ko boš dodajo 'and' in 'or' naredi tu zanko
-                bool firstTableReference = false;
-                bool tableFound = false;
-                bool columnFound = false;
-                bool isStr = false;
-                table *newTablePtr;
-
                 vector<string> *bracketParams = &newCommand.bracketParameters;
-
-                int counter = 1;
-                int numberOfIfs = 0;
-
-                vector<string> operatorsStr;
-
                 string tableMentioned = newCommand.parameters[1];
-                vector<string> columnsMentioned;
-                vector<string> conditionsStr;
-                vector<string> realConditions;
-                vector<string> andOr;
 
-                vector<string> conditionTypes;
+                // expected: column op value [and/or column op value]...
+                if (!alarmSprožen and bracketParams->size() % 4 != 3)
+                {
+                    alarm("syntax error, incomplete condition");
+                    alarmSprožen = true;
+                }
+
+                table *originalTable = nullptr;
+
+                for (int i = 0; i < dbInUse.tables.size(); i++)
+                {
+                    if (tableMentioned == dbInUse.tables[i].name)
+                    {
+                        originalTable = &dbInUse.tables[i];
+                        break;
+                    }
+                }
+
+                if (!alarmSprožen and originalTable == nullptr)
+                {
+                    alarm("table not found");
+                    alarmSprožen = true;
+                }
+
+                optional<table> resultTable;
                 vector<table> tablesForOr;
 
-                // napiši if stavek ki preverja bracket params da je legit
-
-                if (!alarmSprožen)
+                for (int i = 0; i < bracketParams->size() and !alarmSprožen; i += 4)
                 {
-                    for (int i = 0; i < bracketParams->size(); i++)
-                    {
-                        if (i % 4 == 0)
-                        {
-                            numberOfIfs++;
-                        }
-                    }
+                    string columnName = (*bracketParams)[i];
+                    string op = (*bracketParams)[i + 1];
+                    string value = (*bracketParams)[i + 2];
+                    string link = i == 0 ? "" : (*bracketParams)[i - 1];
 
-                    cout << numberOfIfs << endl;
-                }
-
-                for (int i = 0; i < bracketParams->size(); i++)
-                {
-                    if (i % 4 == 0)
+                    if (i > 0 and link != "and" and link != "or")
                     {
-                        columnsMentioned.push_back((*bracketParams)[i]);
-                    }
-                    if (i % 4 == 1)
-                    {
-                        operatorsStr.push_back((*bracketParams)[i]);
-                    }
-                    if (i % 4 == 2)
-                    {
-                        conditionsStr.push_back((*bracketParams)[i]);
-                    }
-                    if (i % 4 == 3)
-                    {
-                        andOr.push_back((*bracketParams)[i]);
-                    }
-                }
-
-                table *tableInUse;
-                column *columnInUse;
-                int columnIndex;
-                optional<table> resultTable;
-                vector<int> conditionsInt;
-
-                for (int y = 0; y < numberOfIfs; y++)
-                {
-                    counter = y;
-                    if (conditionsStr[y][0] == '"')
-                    {
-                        conditionTypes.push_back("strType");
-                    }
-
-                    else
-                    {
-                        conditionTypes.push_back("intType");
-                    }
-
-                    realConditions.push_back("");
-
-                    if (conditionTypes[y] == "strType")
-                    {
-                        for (int i = 1; i < (conditionsStr[y].length() - 1); i++)
-                        {
-                            realConditions[y] += conditionsStr[y][i];
-                        }
-                    }
-
-                    else
-                    {
-                        realConditions[y] = conditionsStr[y];
-                    }
-
-                    
-
-                    for (int i = 0; i < realConditions[y].length() and !isStr; i++)
-                    {
-                        if (realConditions[y][i] < '0' or realConditions[y][i] > '9')
-                        {
-                            isStr = true;
-                        }
-                    }
-                    //////////////////////////////////////////
-
-                    if ((conditionTypes[y] == "intType") and isStr)
-                    {
-                        alarm("syntax blablabla");
+                        alarm("syntax error, expected and/or");
                         alarmSprožen = true;
+                        break;
                     }
 
-                    // iskanje tabla
+                    bool isString = !value.empty() and value[0] == '"';
+                    string conditionType = isString ? "strType" : "intType";
 
-                    if (y == 0)
+                    if (isString)
                     {
-                        for (int i = 0; !tableFound and i < dbInUse.tables.size(); i++)
+                        if (value.length() < 2 or value.back() != '"')
                         {
-                            if (tableMentioned == dbInUse.tables[i].name)
-                            {
-                                tableFound = true;
-                                tableInUse = &(dbInUse.tables[i]);
-                            }
-                        }
-
-                        if (!tableFound)
-                        {
-                            alarm("table not found");
+                            alarm("syntax error, missing closing narekovaj");
                             alarmSprožen = true;
+                            break;
                         }
+                        value = value.substr(1, value.length() - 2);
                     }
-
-                    else{
-                        tableInUse = newTablePtr;
-                    }
-
-                    // Iskanje columna
-
-                    if (!alarmSprožen)
+                    else if (value.empty() or value.find_first_not_of("0123456789") != string::npos)
                     {
-                        for (int i = 0; i < tableInUse->columns.size() and !columnFound; i++)
+                        alarm("syntax error, invalid number");
+                        alarmSprožen = true;
+                        break;
+                    }
+
+                    table *tableInUse = originalTable;
+
+                    if (link == "or")
+                        tablesForOr.push_back(resultTable.value()); // save the finished group
+                    else if (link == "and")
+                        tableInUse = &resultTable.value(); // keep narrowing
+
+                    column *columnInUse = nullptr;
+                    int columnIndex = -1;
+
+                    for (int c = 0; c < tableInUse->columns.size(); c++)
+                    {
+                        if (columnName == tableInUse->columns[c].name)
                         {
-                            if (columnsMentioned[y] == tableInUse->columns[i].name)
-                            {
-                                columnFound = true;
-                                columnInUse = &tableInUse->columns[i];
-                                columnIndex = i;
-                                cout<<columnInUse->name<<endl;
-                            }
+                            columnInUse = &tableInUse->columns[c];
+                            columnIndex = c;
+                            break;
                         }
                     }
-                    cout<<"ALRARM: "<<alarmSprožen<<endl;
 
-                    printTable(*tableInUse);
-
-                    if (!columnFound)
+                    if (columnInUse == nullptr)
                     {
                         alarm("column not found");
                         alarmSprožen = true;
+                        break;
                     }
 
-                    debug(conditionTypes[y]);
-
-                    debug(realConditions[y]);
-                    debug(operatorsStr[y]);
-                    debug(columnInUse->type);
-
-                    // preverjanje logike if casa
-                    if (!alarmSprožen)
+                    if (!isString and columnInUse->type != "int" and columnInUse->type != "serial")
                     {
-                        
-                        if ((columnInUse->type != "int" and columnInUse->type != "serial") and conditionTypes[y] == "intType")
-                        {
-
-                            alarm("logical error, cannot compare non int column to int condition (you probably forgor the narekovaj)");
-                            alarmSprožen = true;
-                        }
-                        debug("do sem prije");
-                        
-                        if ((columnInUse->type != "string") and (conditionTypes[y] == "strType"))
-                        {
-                            alarm("logical error, cannot compare non string column to string condition");
-
-                            alarmSprožen = true;
-                        }
-
-                        if (columnInUse->type == "string" and operatorsStr[y] != "=" and operatorsStr[y] != "!=")
-                        {
-                            alarm("logical error, cannot compare string with anything but =");
-                            alarmSprožen = true;
-                        }
+                        alarm("logical error, cannot compare non int column to int condition (you probably forgor the narekovaj)");
+                        alarmSprožen = true;
                     }
-                    cout << "celo do sem pride " << endl;
-
-                    if (!alarmSprožen)
+                    else if (isString and columnInUse->type != "string")
                     {
-                        if (conditionTypes[y] == "intType")
-                        {
-                            conditionsInt.push_back(stoi(realConditions[y]));
-                        }
+                        alarm("logical error, cannot compare non string column to string condition");
+                        alarmSprožen = true;
+                    }
+                    else if (isString and op != "=" and op != "!=")
+                    {
+                        alarm("logical error, cannot compare string with anything but = or !=");
+                        alarmSprožen = true;
+                    }
 
-                        if (y == 0 or andOr[y - 1] == "and")
+                    if (alarmSprožen)
+                        break;
+
+                    resultTable.emplace(printIf(tableInUse, tableMentioned, conditionType, columnInUse,
+                                                value, columnIndex, op));
+                }
+
+                // merge the "or" groups, skipping duplicate rows
+                if (!alarmSprožen and resultTable)
+                {
+                    tablesForOr.push_back(resultTable.value());
+                    table finalTable = tablesForOr[0];
+
+                    for (size_t i = 1; i < tablesForOr.size(); i++)
+                    {
+                        table &t = tablesForOr[i];
+
+                        for (size_t b = 0; b < t.columns[0].rows.size(); b++)
                         {
-                            debug(conditionTypes[y]);
-                            if (conditionTypes[y] == "intType")
+                            bool exists = false;
+
+                            for (size_t r = 0; r < finalTable.columns[0].rows.size() and !exists; r++)
                             {
-                                cout << conditionsInt[y] << endl;
+                                exists = true;
+                                for (size_t a = 0; a < t.columns.size(); a++)
+                                    if (t.columns[a].type == "string"
+                                            ? finalTable.columns[a].rows[r].contentStr != t.columns[a].rows[b].contentStr
+                                            : finalTable.columns[a].rows[r].contentInt != t.columns[a].rows[b].contentInt)
+                                        exists = false;
                             }
-                            debug(realConditions[y]);
-                            debug(operatorsStr[y]);
 
-                            resultTable.emplace(printIf(tableInUse, tableMentioned, conditionTypes[y], columnInUse,
-                            realConditions[y], columnIndex, operatorsStr[y]));
-
-                            newTablePtr = &resultTable.value();
-                            tableInUse = newTablePtr;
-                            columnFound = false;
-                            columnInUse = nullptr;
-
-                            printTable(*newTablePtr);
-                        }
-
-                        if(andOr[y-1] == "or"){
-                            resultTable.emplace(printIf(tableInUse, tableMentioned, conditionTypes[y], columnInUse,
-                            realConditions[y], columnIndex, operatorsStr[y]));
-                            tablesForOr.push_back(resultTable.value());
-                            
-
+                            if (!exists)
+                                for (size_t a = 0; a < t.columns.size(); a++)
+                                {
+                                    finalTable.columns[a].rows.push_back(t.columns[a].rows[b]);
+                                }
                         }
                     }
 
-                    isStr = false;
+                    printTable(finalTable);
                 }
             }
 
@@ -1260,7 +1177,7 @@ table printIf(table *tableInUse, string tableMentioned, string conditionType, co
             {
                 if (columnInUse->rows[i].contentInt >= conditionInt)
                 {
-                   ifStatementMakeTable(tableInUse, newTable, i);
+                    ifStatementMakeTable(tableInUse, newTable, i);
                 }
             }
         }
@@ -1314,7 +1231,7 @@ void ifStatementMakeTable(table *tableInUse, table &newTable, int i)
 {
     for (int a = 0; a < tableInUse->columns.size(); a++)
     {
-        newTable.columns[a].rows.push_back(tableInUse->columns[a].rows[i]);  // copies int and string
+        newTable.columns[a].rows.push_back(tableInUse->columns[a].rows[i]); // copies int and string
     }
 }
 void load(subp *lulek)
