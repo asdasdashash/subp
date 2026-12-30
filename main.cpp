@@ -1,4 +1,3 @@
-// Problem je da getcolumns probava dobit tip ampak ga parametri v rm nimajo tak da fixaj to dumbass
 
 #include <iostream>
 #include <vector>
@@ -119,6 +118,10 @@ public:
     string name;
     vector<column> columns;
     int tableInUse;
+    int primaryKeyIndex;
+    vector<int> foreignKeys;
+    vector<string> refTablesFK;
+    vector<string> refByTablesFk;
 
     table(string nameIn, vector<column> columnsIn)
     {
@@ -160,6 +163,8 @@ vector<string> getColumnsAlterRm(string inputCommand);
 table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, string conditionStr, int columnIndex, string operatorStr);
 void ifStatementMakeTable(table *tableInUse, table &newTable, int i);
 void serialConfig(table *newTable);
+int findTable(database dbForSearching, string tableForSearching);
+int findColumn(table tableForSearching, string columnForSearching);
 
 int main()
 {
@@ -1012,15 +1017,256 @@ int main()
         }
 
         else if (newCommand.theCommand == "")
+
         {
             cout << " -_-" << endl;
+        }
+
+        else if (newCommand.theCommand == "keyconfig" and newCommand.parameters[0] == "table")
+        {
+            bool tableFound = false;
+            vector<string> columnsToFind;
+            table *tableInUse;
+
+            string referencedTableName;
+            table *referencedTable;
+            string referencedColumn;
+            int dotIndex = 404;
+
+            vector<int> columnIndexes;
+            int refTableIndex = -1;
+            int refColumnIndex = -1;
+
+            if (newCommand.parameters[3] == "fk" and newCommand.parameters.size() != 7)
+            {
+                alarm("syntax");
+                alarmSprožen = true;
+            }
+
+            if (!alarmSprožen and newCommand.parameters[3] == "fk" and newCommand.parameters[2] == "add")
+            {
+                int i = 0;
+                while (dotIndex == 404 and i != newCommand.parameters[6].length())
+                {
+                    if (newCommand.parameters[6][i] == '.')
+                    {
+                        dotIndex = i;
+                    }
+
+                    else
+                    {
+                        referencedTableName += newCommand.parameters[6][i];
+                        i++;
+                    }
+                }
+
+                if (dotIndex == 404)
+                {
+                    alarm("syntax in reference");
+                    alarmSprožen = true;
+
+                    // dokončaj določanje referencedColumna
+                }
+
+                if (!alarmSprožen)
+                {
+                    i++;
+
+                    while (i < newCommand.parameters[6].length() and !alarmSprožen)
+                    {
+                        if (newCommand.parameters[6][i] == '.')
+                        {
+                            alarm("syntax");
+                            alarmSprožen = true;
+                        }
+
+                        if (!alarmSprožen)
+                        {
+                            referencedColumn += newCommand.parameters[6][i];
+                        }
+                        i++;
+                    }
+                }
+
+                if (!alarmSprožen)
+                {
+                    refTableIndex = findTable(dbInUse, referencedTableName);
+                    if (refTableIndex == -404)
+                    {
+                        alarmSprožen = true;
+                    }
+                    else
+                    {
+                        referencedTable = &dbInUse.tables[refTableIndex];
+                    }
+                }
+
+                if (!alarmSprožen)
+                {
+                    refColumnIndex = findColumn(*referencedTable, referencedColumn);
+
+                    if (refTableIndex == -404)
+                    {
+                        alarmSprožen = true;
+                    }
+                    else
+                    {
+                        referencedTable = &dbInUse.tables[refTableIndex];
+                    }
+                }
+            }
+
+            // najdi ref table in refColumn
+
+            if (!alarmSprožen)
+
+                if (!alarmSprožen)
+                {
+                    for (int i = 0; i < dbInUse.tables.size() and !tableFound; i++)
+                    {
+                        if (newCommand.parameters[1] == dbInUse.tables[i].name)
+                        {
+                            tableFound = true;
+                            tableInUse = &dbInUse.tables[i];
+
+                            cout << dbInUse.tables[i].name << endl;
+                            cout << newCommand.parameters[1] << endl;
+                        }
+                    }
+
+                    if (!tableFound)
+                    {
+                        alarmSprožen = true;
+                        alarm("table not found");
+                    }
+                }
+
+            if (!alarmSprožen)
+            {
+                for (int i = 0; i < newCommand.bracketParameters.size(); i++)
+                {
+                    columnsToFind.push_back(newCommand.bracketParameters[i]);
+                }
+            }
+
+            if (!alarmSprožen)
+            {
+                if (newCommand.parameters[2] == "add" and columnsToFind.size() == 1)
+                {
+                    columnIndexes.push_back(findColumn(*tableInUse, columnsToFind[0]));
+
+                    if (newCommand.parameters[3] == "pk")
+                    {
+                        
+
+                        if (columnIndexes[0] != -404)
+                        {
+                            tableInUse->primaryKeyIndex = columnIndexes[0];
+                        }
+
+                        else
+                        {
+                            alarmSprožen = true;
+                        }
+                    }
+
+                    else if (newCommand.parameters[3] == "fk")
+                    {
+                        debug("do sem prije");
+
+
+                        cout<<"refColumnIndex: "<<refColumnIndex<<endl;
+
+                        if (referencedTable->columns[refColumnIndex].type == tableInUse->columns[columnIndexes[0]].type)
+                        {
+                            tableInUse->foreignKeys.push_back(columnIndexes[0]);
+                            tableInUse->refTablesFK.push_back(referencedTable->name);
+                            referencedTable->refByTablesFk.push_back(tableInUse->name);
+                        }
+                    }
+
+                    else
+                    {
+                        alarm("syntax");
+                        alarmSprožen = true;
+                    }
+                }
+
+                else if (newCommand.parameters[2] == "rm")
+                {
+                    if (newCommand.parameters[3] == "pk")
+                    {
+                    }
+
+                    else if (newCommand.parameters[3] == "fk")
+                    {
+                    }
+
+                    else
+                    {
+                        alarm("syntax");
+                        alarmSprožen = true;
+                    }
+                }
+
+                else
+                {
+                    alarm("syntax");
+                    alarmSprožen = true;
+                }
+            }
         }
         else
         {
             alarm("sytnax");
         }
+
         alarmSprožen = false;
     }
+}
+
+int findColumn(table tableForSearching, string columnForSearching)
+{
+    bool columnFound = false;
+    int returnValue = -404;
+
+    for (int i = 0; i < tableForSearching.columns.size() and !columnFound; i++)
+    {
+        if (tableForSearching.columns[i].name == columnForSearching)
+        {
+            columnFound = true;
+            returnValue = i;
+        }
+    }
+
+    if (!columnFound)
+    {
+        alarm("column not found");
+    }
+
+    return returnValue;
+}
+
+int findTable(database dbForSearching, string tableForSearching)
+{
+    bool tableFound = false;
+    int returnValue = -404;
+
+    for (int i = 0; i < dbForSearching.tables.size() and !tableFound; i++)
+    {
+        if (dbForSearching.tables[i].name == tableForSearching)
+        {
+            tableFound = true;
+            returnValue = i;
+        }
+    }
+
+    if (!tableFound)
+    {
+        alarm("table not found");
+    }
+
+    return returnValue;
 }
 
 void serialConfig(table *newTable)
@@ -1093,7 +1339,27 @@ bool save(subp *lulek)
             for (int b = 0; b < thisTable.columns.size(); b++)
             {
                 column &thisColumn = thisTable.columns[b];
-                file << "." << thisColumn.name << ";" << thisColumn.type << endl;
+                file << "." << thisColumn.name << ";" << thisColumn.type;
+                if (b == thisTable.primaryKeyIndex)
+                {
+                    cout << "+" << endl;
+                }
+
+                else if (thisTable.foreignKeys.size() < 0)
+                {
+                    for (int fki = 0; fki < thisTable.foreignKeys.size(); fki++)
+                    {
+                        if (b == thisTable.foreignKeys[fki])
+                        {
+                            cout << "-" << endl;
+                        }
+                    }
+                }
+
+                else
+                {
+                    cout << endl;
+                }
 
                 for (int c = 0; c < thisColumn.rows.size(); c++)
                 {
