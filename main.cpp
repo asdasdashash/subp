@@ -118,7 +118,7 @@ public:
     string name;
     vector<column> columns;
     int tableInUse;
-    int primaryKeyIndex;
+    int primaryKeyIndex = -1;
     vector<int> foreignKeys;
     vector<string> refTablesFK;
     vector<string> refByTablesFk;
@@ -1105,7 +1105,7 @@ int main()
                 {
                     refColumnIndex = findColumn(*referencedTable, referencedColumn);
 
-                    if (refTableIndex == -404)
+                    if (refColumnIndex == -404)
                     {
                         alarmSprožen = true;
                     }
@@ -1157,7 +1157,6 @@ int main()
 
                     if (newCommand.parameters[3] == "pk")
                     {
-                        
 
                         if (columnIndexes[0] != -404)
                         {
@@ -1172,17 +1171,11 @@ int main()
 
                     else if (newCommand.parameters[3] == "fk")
                     {
-                        debug("do sem prije");
 
 
-                        cout<<"refColumnIndex: "<<refColumnIndex<<endl;
-
-                        if (referencedTable->columns[refColumnIndex].type == tableInUse->columns[columnIndexes[0]].type)
-                        {
-                            tableInUse->foreignKeys.push_back(columnIndexes[0]);
-                            tableInUse->refTablesFK.push_back(referencedTable->name);
-                            referencedTable->refByTablesFk.push_back(tableInUse->name);
-                        }
+                        tableInUse->foreignKeys.push_back(columnIndexes[0]);
+                        tableInUse->refTablesFK.push_back(referencedTable->name);
+                        referencedTable->refByTablesFk.push_back(tableInUse->name);
                     }
 
                     else
@@ -1318,64 +1311,59 @@ bool save(subp *lulek)
 {
     ofstream file("db.txt", ios::out | ios::trunc);
 
-    // Check whether the file opened
     if (!file.is_open())
     {
-        cerr << "Unable to open file";
+        alarm("unable to open file");
+        return false;
     }
-
-    // Write data
 
     for (int i = 1; i < lulek->databases.size(); i++)
     {
         database &thisDB = lulek->databases[i];
         file << "*" << thisDB.name << endl;
 
-        for (int a = 0; a < thisDB.tables.size(); a++)
+        for (table &thisTable : thisDB.tables)
         {
-            table &thisTable = thisDB.tables[a];
             file << "-" << thisTable.name << endl;
 
             for (int b = 0; b < thisTable.columns.size(); b++)
             {
                 column &thisColumn = thisTable.columns[b];
                 file << "." << thisColumn.name << ";" << thisColumn.type;
-                if (b == thisTable.primaryKeyIndex)
-                {
-                    cout << "+" << endl;
-                }
 
-                else if (thisTable.foreignKeys.size() < 0)
+                // the find() checks stop markers from being added twice
+                if (b == thisTable.primaryKeyIndex and thisColumn.type.find("(+)") == string::npos)
+                    file << "(+)";
+
+                for (int fk : thisTable.foreignKeys)
                 {
-                    for (int fki = 0; fki < thisTable.foreignKeys.size(); fki++)
+                    if (b == fk and thisColumn.type.find("(-)") == string::npos)
                     {
-                        if (b == thisTable.foreignKeys[fki])
-                        {
-                            cout << "-" << endl;
-                        }
+                        file << "(-)";
+                        break;
                     }
                 }
 
-                else
-                {
-                    cout << endl;
-                }
+                file << endl;
 
-                for (int c = 0; c < thisColumn.rows.size(); c++)
-                {
-                    row thisRow = thisColumn.rows[c];
+                for (row &thisRow : thisColumn.rows)
                     file << "," << thisRow.contentStr << endl;
-                }
             }
         }
     }
 
-    // Close the file
     file.close();
+
+    if (file.fail())
+    {
+        alarm("writing to file failed");
+        return false;
+    }
 
     cout << "saved" << endl;
     return true;
 }
+
 table printIf(table *tableInUse, string tableMentioned, string conditionType, column *columnInUse, string conditionStr, int columnIndex, string operatorStr)
 {
 
